@@ -1,7 +1,6 @@
 title: Night Stalker Prep
-blurb: Ashlyn's Army training tracker — it knows the real fitness standards for basic, jump school, and the helicopter unit she's aiming for, and shows how close she is to each one.
+blurb: An Army training tracker — it knows the real fitness standards for basic, jump school, and the special operations helicopter unit, and shows how close you are to each one.
 tags: [website, fitness, army, tracker]
-started_by: Dad
 setup: npm install
 servers:
   - label: Tracker
