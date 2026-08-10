@@ -1,0 +1,12 @@
+title: Night Stalker Prep
+blurb: An Army training tracker — it knows the real fitness standards for basic, jump school, and the special operations helicopter unit, and shows how close you are to each one.
+tags: [website, fitness, army, tracker]
+setup: npm install
+servers:
+  - label: Tracker
+    command: npm run dev
+    port: 5271
+    share: true
+runs:
+  - label: Run the scoring tests
+    command: npm test
