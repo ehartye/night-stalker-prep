@@ -7,6 +7,8 @@ Platoon at Fort Campbell → 160th Special Operations Aviation Regiment.**
 It tracks two things side by side — the physical standards and the academic/administrative ones —
 because in this pipeline both decide the outcome, and only one of them gets talked about.
 
+**Live: <https://ehartye.github.io/night-stalker-prep/>**
+
 ## Running it
 
 ```bash
@@ -33,7 +35,8 @@ exported to JSON from **Setup**.
   Army Values, Soldier's Creed, phonetic alphabet, Code of Conduct, rank structure, terrain
   features, rifle cycle of function, warrior tasks, graduation requirements), transcribed from the
   manuals. Reading material plus progressive drilling on a Leitner ladder — an item is mastered at
-  four correct recalls, spaced 1/2/4/7/14 days apart, and drops back to zero when missed.
+  four correct recalls, spaced 1/2/4/7/14 days apart, and drops back to zero when missed. Covers
+  Phase 01 (BCT) and Phase 02 (AIT at Fort Eustis).
 - **Academic** — GT score, clearance, credentials, promotion points, degree progress, and the long
   paths (Non-Rated Crewmember, Warrant Officer Flight Training).
 - **Field manual** — the preparation, load-carriage, session, and recovery guidance from the
