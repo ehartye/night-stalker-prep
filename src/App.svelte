@@ -6,6 +6,7 @@
 	import LogBook from './lib/components/LogBook.svelte';
 	import Academic from './lib/components/Academic.svelte';
 	import FieldManual from './lib/components/FieldManual.svelte';
+	import Study from './lib/components/Study.svelte';
 
 	import { GATES } from './lib/data/pipeline.js';
 	import { STANDARDS, STANDARD_BY_KEY, statusFor } from './lib/data/standards.js';
@@ -17,6 +18,7 @@
 		{ key: 'standards', label: 'Standards' },
 		{ key: 'aft', label: 'AFT' },
 		{ key: 'log', label: 'Logbook' },
+		{ key: 'study', label: 'Study' },
 		{ key: 'academic', label: 'Academic' },
 		{ key: 'manual', label: 'Field manual' }
 	];
@@ -308,6 +310,8 @@
 		<AftPanel />
 	{:else if view === 'log'}
 		<LogBook preselect={logTarget} />
+	{:else if view === 'study'}
+		<Study />
 	{:else if view === 'academic'}
 		<Academic />
 	{:else}
