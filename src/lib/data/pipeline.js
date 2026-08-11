@@ -26,11 +26,15 @@ export const GATES = [
 		post: 'Fort Eustis, VA',
 		duration: 'length unconfirmed',
 		unit: 'D Co, 1-222nd Aviation Regiment — 2303 Marshall Street',
-		decides: 'Academic and practical qualification as an Aircraft Structural Repairer.',
+		decides:
+			'AFT at 60+ per event (goal 70) · MOS-specific critical tasks · financial training course · a 72-hour minimum FTX.',
 		detail: [
+			'Black Phase — first comprehensive MOS training, plus 8 hours of Personal Financial Management Training and a certificate to carry to your first unit.',
+			'Gold Phase — the final stage, weeks 14-20+, ending in a tactical FTX of no less than 3 days and 2 nights.',
 			'Trained by 2-210th Aviation Regiment, 128th Aviation Brigade.',
 			'Advanced composites instruction grew from 73 to 137 hours — this is a composites trade now, not only sheet metal.',
-			'Most soldiers who reach SOATB arrive as IET trainees near the end of AIT. This is where the 160th finds people.'
+			'Most soldiers who reach SOATB arrive as IET trainees near the end of AIT. This is where the 160th finds people — orders can arrive while still in school.',
+			'Expect no more privileges than BCT. The buddy system stays in place.'
 		],
 		familyNote: 'CQ: (757) 878-2532. Brigade SDNCO for arrival transport: (757) 878-7456.'
 	},

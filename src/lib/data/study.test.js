@@ -81,6 +81,15 @@ describe('item integrity', () => {
 		}
 	});
 
+	it('includes the Phase 02 AIT block', () => {
+		const ait = BLOCKS.find((b) => b.key === 'ait');
+		expect(ait, 'AIT block missing from BLOCKS').toBeDefined();
+		expect(ait.items.length).toBeGreaterThan(5);
+		// The AFT goal rises 65 -> 70 between BCT and AIT; both are in the app.
+		const goal = ait.items.find((i) => i.id === 'ait-aft-goal');
+		expect(goal.answer).toBe('70 points');
+	});
+
 	it('covers every block', () => {
 		for (const block of BLOCKS) {
 			expect(block.items.length, `${block.key} has no items`).toBeGreaterThan(0);

@@ -212,7 +212,7 @@ export const GRADUATION_REQUIREMENTS = [
 
 const ordinal = ['first', 'second', 'third'];
 
-export const BLOCKS = [
+const CORE_BLOCKS = [
 	{
 		key: 'orders',
 		name: 'General orders',
@@ -538,6 +538,131 @@ export const BLOCKS = [
 		]
 	}
 ];
+
+// ---------------------------------------------------------------- phase 02
+
+export const AIT_PHASES = [
+	['Black Phase', 'The first phase of comprehensive MOS training. Classroom instruction, hands-on training, and training exercises. Includes 8 hours of Personal Financial Management Training, ending in a certificate.'],
+	['Gold Phase', 'The final and most progressive stage — weeks 14-20+. Some AIT courses run 40 weeks or longer. Ends with a tactical FTX of no less than 3 days and 2 nights.']
+];
+
+const AIT_BLOCK = {
+	key: 'ait',
+	name: 'AIT — Phase 02',
+	source: 'GB',
+	ref: '4-10',
+	blurb: 'What happens at Fort Eustis, and why it is when the 160th is watching.',
+	learn: [
+		...AIT_PHASES.map(([n, d]) => ({ label: n, body: d })),
+		{ label: 'Report to', body: 'D Company, 1-222nd Aviation Regiment, 2303 Marshall Street, Fort Eustis. CQ (757) 878-2532. The MOS is taught by 2-210th Aviation Regiment, 128th Aviation Brigade.' },
+		{ label: 'Privileges', body: 'Do not expect passes or privileges above what was allowed in BCT. The buddy system remains in place throughout training.' },
+		{ label: 'Graduation', body: 'AFT at 60+ points per event (goal 70) · pass MOS-specific critical tasks · complete the personal financial training course · complete an FTX of no less than 3 days and 2 nights.' },
+		{ label: 'The trade', body: 'Advanced composites instruction expanded from 73 to 137 hours — airframe repair is now as much a composites discipline as a sheet-metal one.' },
+		{ label: 'Why it matters', body: 'USASOC states most Special Operations Aviation Training Battalion assignees arrive as Initial Entry Training soldiers nearing the end of AIT. Orders to Fort Campbell can arrive while still in school.' }
+	],
+	note: 'The AFT goal rises from 65 at BCT to 70 at AIT. Both are goals — the pass mark stays at 60 per event — but the ramp is deliberate.',
+	items: [
+		{
+			id: 'ait-black',
+			type: 'choice',
+			prompt: 'Which AIT phase is the first phase of comprehensive MOS training?',
+			answer: 'Black Phase',
+			options: ['Black Phase', 'Gold Phase', 'Red Phase', 'Blue Phase']
+		},
+		{
+			id: 'ait-gold',
+			type: 'choice',
+			prompt: 'Which AIT phase ends with the culminating tactical FTX?',
+			answer: 'Gold Phase',
+			options: ['Gold Phase', 'Black Phase', 'White Phase', 'Blue Phase']
+		},
+		{
+			id: 'ait-ftx',
+			type: 'choice',
+			prompt: 'What is the minimum length of the AIT culminating field training exercise?',
+			answer: '3 days and 2 nights (72 hours)',
+			options: ['3 days and 2 nights (72 hours)', '2 days and 1 night', '5 days and 4 nights', '7 days and 6 nights']
+		},
+		{
+			id: 'ait-aft-goal',
+			type: 'choice',
+			prompt: 'What AFT score per event does the Army set as the goal for AIT graduation?',
+			answer: '70 points',
+			options: ['70 points', '60 points', '65 points', '80 points']
+		},
+		{
+			id: 'ait-aft-min',
+			type: 'choice',
+			prompt: 'What is the minimum AFT score per event to graduate AIT?',
+			answer: '60 points',
+			options: ['60 points', '70 points', '50 points', '65 points']
+		},
+		{
+			id: 'ait-finance',
+			type: 'choice',
+			prompt: 'How many hours of Personal Financial Management Training do you receive, and what must you do with the certificate?',
+			answer: '8 hours — take the certificate to your first unit or retake the training',
+			options: [
+				'8 hours — take the certificate to your first unit or retake the training',
+				'4 hours — the certificate is filed automatically',
+				'16 hours — the certificate expires after a year',
+				'8 hours — no certificate is issued'
+			]
+		},
+		{
+			id: 'ait-unit',
+			type: 'choice',
+			prompt: 'Which company do 15G trainees report to at Fort Eustis?',
+			answer: 'D Company, 1-222nd Aviation Regiment',
+			options: [
+				'D Company, 1-222nd Aviation Regiment',
+				'A Company, 1-222nd Aviation Regiment',
+				'B Company, 2-210th Aviation Regiment',
+				'F Company, 1-222nd Aviation Regiment'
+			]
+		},
+		{
+			id: 'ait-trainer',
+			type: 'choice',
+			prompt: 'Which battalion trains the 15G military occupational specialty?',
+			answer: '2-210th Aviation Regiment',
+			options: ['2-210th Aviation Regiment', '1-222nd Aviation Regiment', '1-507th Parachute Infantry Regiment', '2-160th Aviation Regiment']
+		},
+		{
+			id: 'ait-privileges',
+			type: 'choice',
+			prompt: 'What should you expect for passes and privileges when you arrive at AIT?',
+			answer: 'Nothing above what was allowed in BCT',
+			options: [
+				'Nothing above what was allowed in BCT',
+				'Full weekend passes from day one',
+				'Off-post housing after week two',
+				'The same privileges as your first unit'
+			]
+		},
+		{
+			id: 'ait-soar-window',
+			type: 'choice',
+			prompt: 'When do most soldiers assigned to the Special Operations Aviation Training Battalion get selected?',
+			answer: 'As IET trainees nearing the end of AIT',
+			options: [
+				'As IET trainees nearing the end of AIT',
+				'After two years in a line unit',
+				'Only after making sergeant',
+				'During Basic Combat Training'
+			]
+		},
+		{
+			id: 'ait-composites',
+			type: 'choice',
+			prompt: 'Advanced composites instruction in the 15G course expanded to how many hours?',
+			answer: '137 hours',
+			options: ['137 hours', '73 hours', '40 hours', '200 hours']
+		}
+	]
+};
+
+export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK];
 
 export const ALL_ITEMS = BLOCKS.flatMap((b) =>
 	b.items.map((item) => ({ ...item, block: b.key, blockName: b.name, source: b.source }))
