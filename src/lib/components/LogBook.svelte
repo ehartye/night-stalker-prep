@@ -87,7 +87,9 @@
 								type="text"
 								inputmode="numeric"
 								bind:value={raw}
-								placeholder={standard.kind === 'time' ? '36:00' : standard.unit}
+								placeholder={standard.kind === 'time'
+									? formatTime(standard.target)
+									: String(standard.target)}
 							/>
 						{/if}
 					</label>
@@ -127,11 +129,11 @@
 		</header>
 		{#if app.log.length}
 			<div class="table-scroll">
-				<table class="form-table">
+				<table class="form-table stacked">
 					<thead>
 						<tr>
-							<th>Date</th>
 							<th>Standard</th>
+							<th>Date</th>
 							<th class="num">Result</th>
 							<th>Note</th>
 							<th></th>
@@ -141,11 +143,11 @@
 						{#each app.log as entry (entry.id)}
 							{@const s = STANDARD_BY_KEY.get(entry.key)}
 							<tr>
-								<td class="readout">{milDate(entry.date)}</td>
-								<td>{s?.name ?? entry.key}</td>
-								<td class="num readout is-{statusFor(s, entry.value)}">{show(entry)}</td>
-								<td class="note faint">{entry.note}</td>
-								<td class="num">
+								<td data-label="">{s?.name ?? entry.key}</td>
+								<td class="readout" data-label="Date">{milDate(entry.date)}</td>
+								<td class="num readout is-{statusFor(s, entry.value)}" data-label="Result">{show(entry)}</td>
+								<td class="note faint" data-label={entry.note ? 'Note' : ''}>{entry.note}</td>
+								<td class="num" data-label="">
 									<button class="btn btn-ghost tiny" type="button" onclick={() => removeEntry(entry.id)}>Delete</button>
 								</td>
 							</tr>

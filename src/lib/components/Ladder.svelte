@@ -38,10 +38,10 @@
 		<section class="panel">
 			<header class="panel-head">
 				<h2>{group}</h2>
-				<span class="eyebrow">{items.length} standards</span>
+				<span class="eyebrow">{items.length} {items.length === 1 ? 'standard' : 'standards'}</span>
 			</header>
 			<div class="table-scroll">
-				<table class="form-table ladder-table">
+				<table class="form-table ladder-table stacked">
 					<colgroup>
 						<col style="width:30%" />
 						<col style="width:14%" />
@@ -67,7 +67,7 @@
 							{@const best = bestFor(s.key)}
 							{@const status = statusFor(s, best)}
 							<tr>
-								<td>
+								<td data-label="">
 									<span class="name">{s.name}</span>
 									{#if s.verified === false}
 										<button
@@ -85,18 +85,18 @@
 										onclick={() => (openNote = openNote === s.key ? null : s.key)}>?</button
 									>
 								</td>
-								<td class="num readout">{display(s, s.target)} <span class="unit faint">{s.unit}</span></td>
-								<td class="num readout strong">{display(s, best)}</td>
-								<td class="num readout is-{status}">{gap(s, best)}</td>
-								<td>
+								<td class="num readout" data-label="Required">{display(s, s.target)} <span class="unit faint">{s.unit}</span></td>
+								<td class="num readout strong" data-label="Best">{display(s, best)}</td>
+								<td class="num readout is-{status}" data-label="Gap">{gap(s, best)}</td>
+								<td data-label="Trend">
 									<Sparkline
 										points={historyFor(s.key)}
 										lowerIsBetter={s.lowerIsBetter}
 										target={s.kind === 'boolean' ? null : s.target}
 									/>
 								</td>
-								<td><span class="chip is-{status}">{STATUS_LABEL[status]}</span></td>
-								<td class="num">
+								<td data-label="Status"><span class="chip is-{status}">{STATUS_LABEL[status]}</span></td>
+								<td class="num" data-label="">
 									{#if !s.staticCheck}
 										<button class="btn btn-ghost tiny" type="button" onclick={() => onlog(s.key)}>Log</button>
 									{/if}
@@ -104,7 +104,7 @@
 							</tr>
 							{#if openNote === s.key}
 								<tr class="note-row">
-									<td colspan="7">
+									<td colspan="7" data-label="">
 										<p class="note">{s.note}</p>
 										<p class="src eyebrow">
 											SOURCE ·
@@ -129,6 +129,19 @@
 	.ladder-table {
 		table-layout: fixed;
 		min-width: 760px;
+	}
+	@media (max-width: 720px) {
+		/* Stacked into cards, so the desktop grid no longer applies. */
+		.ladder-table {
+			min-width: 0;
+		}
+		.name {
+			font-size: 15px;
+			font-weight: 600;
+		}
+		.note-row {
+			border-color: var(--phosphor-dim);
+		}
 	}
 	h2 {
 		font-size: 16px;
