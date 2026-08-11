@@ -2,9 +2,10 @@
 	"name": "Night Stalker Prep",
 	"short_name": "NS PREP",
 	"description": "Pipeline goal tracker: Basic Combat Training to 15G AIT to Airborne to 160th SOAR Green Platoon.",
-	"start_url": "/",
+	"start_url": ".",
+	"scope": ".",
 	"display": "standalone",
 	"background_color": "#070b0f",
 	"theme_color": "#070b0f",
-	"icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+	"icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
