@@ -604,4 +604,55 @@
 		font-size: 11px;
 		padding: 0.2rem 0.55rem;
 	}
+
+	@media (max-width: 720px) {
+		.hero-row {
+			align-items: flex-start;
+		}
+		.hero-actions {
+			width: 100%;
+		}
+		.hero-actions .btn {
+			flex: 1 1 auto;
+		}
+		.blocks {
+			grid-template-columns: 1fr;
+			gap: 1.4rem;
+		}
+		.drill-head {
+			flex-wrap: wrap;
+			gap: 0.4rem;
+		}
+		.prompt {
+			font-size: 1.1rem;
+		}
+		/* Touch targets: the reorder nudges were ~24px, well under the 44px
+		   minimum, and reordering is the one task that needs repeated taps. */
+		.nudge .btn {
+			min-width: 40px;
+			min-height: 40px;
+			font-size: 15px;
+			padding: 0;
+		}
+		.ordering li {
+			grid-template-columns: 1.4rem 1fr auto;
+			padding: 0.3rem 0.5rem;
+		}
+		.step {
+			font-size: 15px;
+		}
+		.block-actions .btn,
+		.toolbar .btn {
+			min-height: 36px;
+			font-size: 12px;
+		}
+		.toolbar select {
+			min-width: 0;
+			flex: 1 1 auto;
+		}
+		.learn {
+			grid-template-columns: minmax(3.5rem, auto) 1fr;
+			gap: 0.3rem 0.7rem;
+		}
+	}
 </style>

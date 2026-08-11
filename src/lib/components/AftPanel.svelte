@@ -32,7 +32,7 @@
 			<span class="eyebrow">Scored from the official tables · age 17–21</span>
 		</header>
 		<div class="panel-body">
-			<table class="form-table">
+			<table class="form-table stacked entry-table">
 				<thead>
 					<tr>
 						<th>Event</th>
@@ -46,11 +46,11 @@
 					{#each AFT_EVENTS as event (event.key)}
 						{@const points = scoreEvent(event.key, entries[event.key], column)}
 						<tr>
-							<td>
+							<td data-label="">
 								<span class="ev-name">{event.name}</span>
 								<span class="ev-hint faint">{event.hint}</span>
 							</td>
-							<td>
+							<td data-label="Your result" class="entry-cell">
 								<input
 									type="text"
 									inputmode={event.kind === 'time' ? 'numeric' : 'numeric'}
@@ -59,9 +59,9 @@
 									bind:value={entries[event.key]}
 								/>
 							</td>
-							<td class="num readout faint">{performanceFor(event.key, 60, column) ?? '—'}</td>
-							<td class="num readout faint">{performanceFor(event.key, 100, column) ?? '—'}</td>
-							<td class="num readout points" class:below={points !== null && points < EVENT_MINIMUM}>
+							<td class="num readout faint" data-label="60 pts">{performanceFor(event.key, 60, column) ?? '—'}</td>
+							<td class="num readout faint" data-label="100 pts">{performanceFor(event.key, 100, column) ?? '—'}</td>
+							<td class="num readout points" data-label="Points" class:below={points !== null && points < EVENT_MINIMUM}>
 								{points === null ? '—' : points}
 							</td>
 						</tr>
@@ -117,7 +117,7 @@
 				<span class="eyebrow">{app.aftTests.length} recorded</span>
 			</header>
 			<div class="table-scroll">
-				<table class="form-table">
+				<table class="form-table stacked">
 					<thead>
 						<tr>
 							<th>Date</th>
@@ -130,15 +130,15 @@
 						{#each app.aftTests as test (test.id)}
 							{@const rescored = scoreTest(test.entries, column)}
 							<tr>
-								<td class="readout">{milDate(test.date)}</td>
+								<td class="readout" data-label="Date">{milDate(test.date)}</td>
 								{#each AFT_EVENTS as e (e.key)}
-									<td class="num readout">
+									<td class="num readout" data-label={e.key}>
 										{test.entries[e.key] || '—'}
 										<span class="pts faint">{rescored.events[e.key] ?? '—'}</span>
 									</td>
 								{/each}
-								<td class="num readout strong" class:pass={rescored.passes}>{rescored.total}</td>
-								<td class="num">
+								<td class="num readout strong" data-label="Total" class:pass={rescored.passes}>{rescored.total}</td>
+								<td class="num" data-label="">
 									<button class="btn btn-ghost tiny" type="button" onclick={() => removeAftTest(test.id)}>Delete</button>
 								</td>
 							</tr>
@@ -228,6 +228,13 @@
 		display: block;
 		font-size: 10px;
 	}
+	@media (max-width: 720px) {
+		/* Stacked, the raw result and its score read better side by side. */
+		.pts {
+			display: inline;
+			margin-left: 0.4rem;
+		}
+	}
 	.strong {
 		color: var(--phosphor);
 		font-weight: 600;
@@ -239,9 +246,32 @@
 		font-size: 11px;
 		padding: 0.2rem 0.55rem;
 	}
+	@media (max-width: 720px) {
+		/* Each event becomes a card: name and hint on top, then the input full
+		   width, then the targets and the score as labelled rows. */
+		.entry-cell {
+			display: block;
+			margin: 0.4rem 0 0.15rem;
+		}
+		.ev-hint {
+			max-width: none;
+		}
+		.points {
+			font-size: 15px;
+		}
+	}
 	@media (max-width: 640px) {
 		.totals {
 			grid-template-columns: 1fr;
+		}
+		.total {
+			font-size: 44px;
+		}
+		.date-field {
+			width: 100%;
+		}
+		.actions {
+			gap: 0.5rem;
 		}
 	}
 </style>

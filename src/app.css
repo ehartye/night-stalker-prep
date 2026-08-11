@@ -126,6 +126,10 @@ a {
 	border: 1px solid var(--rule);
 	border-radius: var(--radius);
 	position: relative;
+	/* Grid and flex children default to min-width:auto, so a wide table inside
+	   would push the panel — and the whole page — past the viewport instead of
+	   scrolling within its own container. */
+	min-width: 0;
 }
 
 /* Corner registration marks — the frame of a technical drawing. */
@@ -156,7 +160,8 @@ a {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: 1rem;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
 	padding: 0.7rem 1rem;
 	border-bottom: 1px solid var(--rule);
 	background: rgba(255, 176, 32, 0.03);
@@ -306,6 +311,68 @@ label {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Stacked tables.
+   A seven-column readout is the right shape on a desktop and the wrong shape on
+   a phone, where it becomes a sideways scroller nobody scrolls. Opt in with
+   `class="form-table stacked"` and a data-label on every cell: below the
+   breakpoint each row becomes a card and each cell carries its own label. */
+@media (max-width: 720px) {
+	.form-table.stacked,
+	.form-table.stacked tbody,
+	.form-table.stacked tr,
+	.form-table.stacked td {
+		display: block;
+		width: auto;
+		min-width: 0;
+	}
+	.form-table.stacked {
+		table-layout: auto;
+	}
+	.form-table.stacked thead,
+	.form-table.stacked colgroup {
+		display: none;
+	}
+	.form-table.stacked tr {
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		margin-bottom: 0.6rem;
+		padding: 0.55rem 0.75rem;
+		background: rgba(255, 255, 255, 0.014);
+	}
+	.form-table.stacked tbody tr:hover td {
+		background: none;
+	}
+	.form-table.stacked td {
+		border: 0;
+		padding: 0.22rem 0;
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		text-align: right;
+	}
+	/* margin-right:auto rather than space-between, so a value and its unit stay
+	   together on the right instead of being pushed to opposite edges. */
+	.form-table.stacked td::before {
+		content: attr(data-label);
+		font-family: var(--mono);
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--muted);
+		flex: 0 0 auto;
+		text-align: left;
+		margin-right: auto;
+	}
+	/* A cell with no label is a full-width block — the row's headline or a note. */
+	.form-table.stacked td[data-label='']::before {
+		content: none;
+	}
+	.form-table.stacked td[data-label=''] {
+		display: block;
+		text-align: left;
+	}
+}
+
 /* ---- misc ---------------------------------------------------------------- */
 
 .stack {
@@ -340,6 +407,25 @@ hr.rule {
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
 	border: 0;
+}
+
+/* Touch targets. Fine-pointer devices keep the compact sizing. */
+@media (pointer: coarse) {
+	.btn {
+		min-height: 40px;
+	}
+	input[type='text'],
+	input[type='number'],
+	input[type='date'],
+	select {
+		min-height: 40px;
+		/* 16px keeps iOS Safari from zooming the viewport on focus. */
+		font-size: 16px;
+	}
+	input[type='checkbox'] {
+		width: 20px;
+		height: 20px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

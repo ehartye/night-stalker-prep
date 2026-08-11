@@ -539,6 +539,52 @@
 		flex-wrap: wrap;
 	}
 
+	/* ---- phones ---------------------------------------------------------- */
+	@media (max-width: 720px) {
+		.topbar {
+			gap: 0.75rem 1rem;
+			padding: 0.7rem var(--gut) 0.6rem;
+		}
+		.brand {
+			gap: 0.55rem;
+			width: 100%;
+		}
+		h1 {
+			font-size: 1.15rem;
+			letter-spacing: 0.08em;
+		}
+		/* The readouts and Setup share one row rather than stacking. */
+		.annunciator {
+			width: 100%;
+			gap: 0.9rem;
+			justify-content: space-between;
+			align-items: center;
+		}
+		.lamp-value {
+			font-size: 21px;
+		}
+		/* Seven tabs wrap onto two rows — every destination stays visible and
+		   tappable, instead of hiding behind a horizontal scroller. */
+		.tabs {
+			flex-wrap: wrap;
+			overflow-x: visible;
+			row-gap: 0;
+		}
+		.tab {
+			flex: 1 1 auto;
+			text-align: center;
+			padding: 0.6rem 0.55rem;
+			font-size: 12px;
+			letter-spacing: 0.08em;
+		}
+		main {
+			padding: 0.85rem var(--gut) 1rem;
+		}
+		.focus-head {
+			font-size: 1.25rem;
+		}
+	}
+
 	footer {
 		padding: 1.5rem var(--gut) 3rem;
 		max-width: 1500px;
