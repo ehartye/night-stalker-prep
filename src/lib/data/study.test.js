@@ -1,0 +1,123 @@
+import { describe, it, expect } from 'vitest';
+import {
+	BLOCKS,
+	ALL_ITEMS,
+	GENERAL_ORDERS,
+	SOLDIERS_CREED,
+	ARMY_VALUES,
+	CYCLE_OF_FUNCTION,
+	TERRAIN,
+	similarity,
+	normalize
+} from './study.js';
+
+describe('content fidelity to the manuals', () => {
+	it('holds the three general orders as printed in TRADOC Pam 600-4', () => {
+		expect(GENERAL_ORDERS).toHaveLength(3);
+		// The current pamphlet prints "all my duties", not "all of my duties".
+		expect(GENERAL_ORDERS[1]).toContain('perform all my duties');
+		expect(GENERAL_ORDERS[1]).not.toContain('all of my duties');
+		// ...and "commander of relief", not "commander of the relief".
+		expect(GENERAL_ORDERS[2]).toContain('commander of relief');
+		expect(GENERAL_ORDERS[2]).not.toContain('commander of the relief');
+	});
+
+	it("keeps the guardian line many reproductions of the Soldier's Creed drop", () => {
+		expect(SOLDIERS_CREED).toHaveLength(13);
+		expect(SOLDIERS_CREED).toContain('I am a guardian of freedom and the American way of life.');
+		expect(SOLDIERS_CREED[0]).toBe('I am an American Soldier.');
+		expect(SOLDIERS_CREED.at(-1)).toBe('I am an American Soldier.');
+	});
+
+	it('spells LDRSHIP with the seven Army Values in order', () => {
+		expect(ARMY_VALUES).toHaveLength(7);
+		expect(ARMY_VALUES.map(([v]) => v[0]).join('')).toBe('LDRSHIP');
+	});
+
+	it('orders the eight phases of the rifle cycle of function', () => {
+		expect(CYCLE_OF_FUNCTION).toEqual([
+			'Feeding', 'Chambering', 'Locking', 'Firing',
+			'Unlocking', 'Extracting', 'Ejecting', 'Cocking'
+		]);
+	});
+
+	it('counts terrain features five / three / two', () => {
+		expect(TERRAIN.major).toHaveLength(5);
+		expect(TERRAIN.minor).toHaveLength(3);
+		expect(TERRAIN.supplementary).toHaveLength(2);
+		expect(TERRAIN.major.map((t) => t[0])).toEqual(['Hill', 'Saddle', 'Valley', 'Ridge', 'Depression']);
+		expect(TERRAIN.minor.map((t) => t[0])).toEqual(['Draw', 'Spur', 'Cliff']);
+	});
+});
+
+describe('item integrity', () => {
+	it('gives every item a unique id', () => {
+		const ids = ALL_ITEMS.map((i) => i.id);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	it('always includes the answer among the offered options', () => {
+		for (const item of ALL_ITEMS.filter((i) => i.type === 'choice')) {
+			expect(item.options, `${item.id} omits its own answer`).toContain(item.answer);
+		}
+	});
+
+	it('offers at least three options on every choice item', () => {
+		for (const item of ALL_ITEMS.filter((i) => i.type === 'choice')) {
+			expect(item.options.length, item.id).toBeGreaterThanOrEqual(3);
+		}
+	});
+
+	it('never repeats an option within one question', () => {
+		for (const item of ALL_ITEMS.filter((i) => i.type === 'choice')) {
+			expect(new Set(item.options).size, item.id).toBe(item.options.length);
+		}
+	});
+
+	it('gives every item a prompt and an answer', () => {
+		for (const item of ALL_ITEMS) {
+			expect(item.prompt, item.id).toBeTruthy();
+			expect(item.answer, item.id).toBeTruthy();
+		}
+	});
+
+	it('covers every block', () => {
+		for (const block of BLOCKS) {
+			expect(block.items.length, `${block.key} has no items`).toBeGreaterThan(0);
+			expect(block.learn.length, `${block.key} has no reading`).toBeGreaterThan(0);
+		}
+	});
+});
+
+describe('similarity', () => {
+	it('scores an exact answer at 1', () => {
+		expect(similarity(GENERAL_ORDERS[0], GENERAL_ORDERS[0])).toBe(1);
+	});
+
+	it('ignores case and punctuation', () => {
+		expect(similarity('i will never quit', 'I will never quit.')).toBe(1);
+	});
+
+	it('scores a partial recall between 0 and 1', () => {
+		const score = similarity(
+			'I will guard everything within the limits of my post',
+			GENERAL_ORDERS[0]
+		);
+		expect(score).toBeGreaterThan(0.4);
+		expect(score).toBeLessThan(1);
+	});
+
+	it('scores an unrelated answer low', () => {
+		expect(similarity('the quick brown fox', GENERAL_ORDERS[0])).toBeLessThan(0.3);
+	});
+
+	it('handles empty input', () => {
+		expect(similarity('', GENERAL_ORDERS[0])).toBe(0);
+	});
+});
+
+describe('normalize', () => {
+	it('folds curly and straight apostrophes together', () => {
+		expect(normalize('Soldier’s')).toBe(normalize("Soldier's"));
+	});
+});

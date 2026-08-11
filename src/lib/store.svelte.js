@@ -12,7 +12,8 @@ const EMPTY = {
 	},
 	log: [],
 	aftTests: [],
-	academic: {}
+	academic: {},
+	study: {}
 };
 
 function load() {
@@ -136,6 +137,72 @@ export function readiness() {
 		if (ok) met += 1;
 	}
 	return { met, logged, total: tracked.length };
+}
+
+// ---- study -----------------------------------------------------------------
+
+/** Leitner intervals in days, indexed by level. Level 5 is retired to review. */
+const INTERVALS = [0, 1, 2, 4, 7, 14];
+export const MASTERY_LEVEL = 4;
+
+const dayNumber = (d = new Date()) => Math.floor(d.getTime() / 86400000);
+
+/** Record an answer and move the item up or down its Leitner ladder. */
+export function recordAnswer(itemId, correct) {
+	const prior = app.study[itemId] ?? { level: 0, seen: 0, correct: 0, last: null };
+	app.study[itemId] = {
+		level: correct ? Math.min(5, prior.level + 1) : 0,
+		seen: prior.seen + 1,
+		correct: prior.correct + (correct ? 1 : 0),
+		last: dayNumber()
+	};
+	persist();
+}
+
+export function studyRecord(itemId) {
+	return app.study[itemId] ?? { level: 0, seen: 0, correct: 0, last: null };
+}
+
+/** An item is due when its interval has elapsed since it was last answered. */
+export function isDue(itemId, today = dayNumber()) {
+	const r = app.study[itemId];
+	if (!r || r.last === null) return true;
+	return today - r.last >= INTERVALS[r.level];
+}
+
+/**
+ * Build a drill session: unseen items first, then due items weakest-first.
+ * Optionally scoped to one block.
+ */
+export function buildSession(allItems, size = 10, blockKey = null) {
+	const pool = blockKey ? allItems.filter((i) => i.block === blockKey) : allItems;
+	const today = dayNumber();
+	const unseen = pool.filter((i) => !app.study[i.id]);
+	const due = pool
+		.filter((i) => app.study[i.id] && isDue(i.id, today))
+		.sort((a, b) => studyRecord(a.id).level - studyRecord(b.id).level);
+	const rest = pool
+		.filter((i) => app.study[i.id] && !isDue(i.id, today))
+		.sort((a, b) => studyRecord(a.id).level - studyRecord(b.id).level);
+	return [...unseen, ...due, ...rest].slice(0, size);
+}
+
+/** Mastery counts for one set of items. */
+export function masteryOf(items) {
+	let mastered = 0;
+	let started = 0;
+	for (const item of items) {
+		const r = app.study[item.id];
+		if (!r) continue;
+		started += 1;
+		if (r.level >= MASTERY_LEVEL) mastered += 1;
+	}
+	return { mastered, started, total: items.length };
+}
+
+export function resetStudy() {
+	app.study = {};
+	persist();
 }
 
 export function resetAll() {

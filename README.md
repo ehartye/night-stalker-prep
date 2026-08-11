@@ -29,6 +29,11 @@ exported to JSON from **Setup**.
 - **AFT** — a real Army Fitness Test scorer. Per-event points come from the official score tables,
   not an approximation.
 - **Logbook** — record a run, a ruck, or a hang against its standard.
+- **Study** — the academic half of Basic. 150 drillable items across 10 blocks (general orders,
+  Army Values, Soldier's Creed, phonetic alphabet, Code of Conduct, rank structure, terrain
+  features, rifle cycle of function, warrior tasks, graduation requirements), transcribed from the
+  manuals. Reading material plus progressive drilling on a Leitner ladder — an item is mastered at
+  four correct recalls, spaced 1/2/4/7/14 days apart, and drops back to zero when missed.
 - **Academic** — GT score, clearance, credentials, promotion points, degree progress, and the long
   paths (Non-Rated Crewmember, Warrant Officer Flight Training).
 - **Field manual** — the preparation, load-carriage, session, and recovery guidance from the
@@ -46,6 +51,9 @@ Every standard in `src/lib/data/standards.js` carries a `source` key. The primar
 | [USASOC ARSOF History — Enlisted 'Green Platoon'](https://arsof-history.org/articles/19sept_enlisted_green_platoon_page_1.html) | Course structure, graded road marches, attrition figures |
 | [1-507th PIR Basic Airborne Course](https://www.benning.army.mil/Infantry/ARTB/1-507th/Airborne/Entrance-Req.html) | Flexed arm hang, 80-inch reach, 3-mile run gate |
 | [go160thsoar.com enlisted requirements](https://go160thsoar.com/enlisted/) | GT 100, PULHES, clearance, authorized MOS list |
+| [TRADOC Pam 600-4, The Soldier's Green Book](https://adminpubs.tradoc.army.mil/pamphlets/TP600-4.pdf), 26 AUG 25 | General orders, creed, values, phonetic alphabet, Code of Conduct, ranks, warrior tasks, BCT graduation requirements |
+| [TC 3-25.26, Map Reading and Land Navigation](https://www.armywriter.com/board/references/TC3-25x26-Part1.pdf) | The ten terrain features and their contour signatures |
+| [TC 3-22.9, Rifle and Carbine](https://www.everydaymarksman.co/resources/us-army-tc-3-22-9/) | The eight-phase cycle of function |
 
 The full research — including source credibility ranking and the claims that did **not** survive
 verification — lives in the wiki-master vault under the `Night Stalker Pipeline` MOC.
@@ -69,6 +77,12 @@ Two numbers the app corrects, because the primary sources disagree with the inte
   the Warrant Officer Flight Training floor, which is a different gate.)
 - **Green Platoon graduates about 60%** of those who report, per USASOC working from unit data —
   not the "70–80% failure rate" that circulates on secondary sites.
+- **The manual recruits carry is the Soldier's *Green* Book**, renamed from *Blue Book*; the current
+  edition is 26 August 2025. Most freely-available "Blue Book" PDFs are the **June 2017** edition.
+- **The general orders read "perform all my duties" and "commander of relief."** Study sites print
+  "all of my duties" and "commander of the relief" about as often, and neither is what the pamphlet
+  says. The current Soldier's Creed also includes "I am a guardian of freedom and the American way
+  of life," which many reproductions drop. The test suite pins all three.
 
 ## A note on when this is usable
 

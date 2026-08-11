@@ -1,0 +1,607 @@
+<script>
+	/** The academic primer: reference content plus progressive drilling. */
+	import { BLOCKS, ALL_ITEMS, SOURCES, similarity, normalize } from '../data/study.js';
+	import {
+		buildSession,
+		recordAnswer,
+		studyRecord,
+		masteryOf,
+		resetStudy,
+		MASTERY_LEVEL
+	} from '../store.svelte.js';
+
+	let mode = $state('overview'); // overview | learn | drill
+	let scope = $state(null); // block key, or null for everything
+	let session = $state([]);
+	let index = $state(0);
+	let typed = $state('');
+	let ordering = $state([]);
+	let verdict = $state(null); // null | 'right' | 'close' | 'wrong'
+	let sessionResults = $state([]);
+
+	const overall = $derived(masteryOf(ALL_ITEMS));
+	const blockStats = $derived(
+		BLOCKS.map((b) => ({ block: b, stats: masteryOf(b.items) }))
+	);
+	const current = $derived(session[index] ?? null);
+	const scopeName = $derived(scope ? BLOCKS.find((b) => b.key === scope)?.name : 'Everything');
+
+	function startDrill(blockKey = null) {
+		scope = blockKey;
+		session = buildSession(ALL_ITEMS, 10, blockKey);
+		index = 0;
+		sessionResults = [];
+		resetQuestion();
+		mode = 'drill';
+	}
+
+	function resetQuestion() {
+		typed = '';
+		verdict = null;
+		const item = session[index];
+		ordering = item?.type === 'order' ? shuffleStable(item.answer) : [];
+	}
+
+	/** Deterministic shuffle so the same question doesn't reshuffle mid-answer. */
+	function shuffleStable(list) {
+		return [...list].sort((a, b) => (a.length % 3) - (b.length % 3) || a.localeCompare(b));
+	}
+
+	function answerChoice(option) {
+		if (verdict) return;
+		const right = option === current.answer;
+		verdict = right ? 'right' : 'wrong';
+		commit(right);
+	}
+
+	function answerRecall() {
+		if (verdict) return;
+		const score = similarity(typed, current.answer);
+		const exact = normalize(typed) === normalize(current.answer);
+		verdict = exact || score >= 0.9 ? 'right' : score >= 0.6 ? 'close' : 'wrong';
+		// "Close" counts as correct for the ladder but shows the exact wording.
+		commit(verdict !== 'wrong');
+	}
+
+	function answerOrder() {
+		if (verdict) return;
+		const right = ordering.every((v, i) => v === current.answer[i]);
+		verdict = right ? 'right' : 'wrong';
+		commit(right);
+	}
+
+	function commit(correct) {
+		recordAnswer(current.id, correct);
+		sessionResults = [...sessionResults, { item: current, correct }];
+	}
+
+	function next() {
+		if (index < session.length - 1) {
+			index += 1;
+			resetQuestion();
+		} else {
+			mode = 'summary';
+		}
+	}
+
+	function move(from, to) {
+		if (to < 0 || to >= ordering.length) return;
+		const copy = [...ordering];
+		const [item] = copy.splice(from, 1);
+		copy.splice(to, 0, item);
+		ordering = copy;
+	}
+
+	const sessionCorrect = $derived(sessionResults.filter((r) => r.correct).length);
+	const dueCount = $derived(buildSession(ALL_ITEMS, 999).length);
+</script>
+
+{#if mode === 'overview'}
+	<div class="stack">
+		<section class="panel hero">
+			<div class="panel-body">
+				<span class="eyebrow">Academic readiness</span>
+				<div class="hero-row">
+					<div>
+						<div class="big readout">{overall.mastered}<span class="of">/{overall.total}</span></div>
+						<p class="sub muted">items mastered — {MASTERY_LEVEL}+ correct recalls, spaced out</p>
+					</div>
+					<div class="hero-actions">
+						<button class="btn btn-primary" type="button" onclick={() => startDrill(null)}>
+							Start drill
+						</button>
+						<button class="btn btn-ghost" type="button" onclick={() => (mode = 'learn')}>
+							Read the material
+						</button>
+					</div>
+				</div>
+				<div class="bar big-bar" aria-hidden="true">
+					<span class="fill" style="width:{(overall.mastered / overall.total) * 100}%"></span>
+				</div>
+				<p class="fine faint">
+					The memorization load at Basic is a closed list — every item below is printed in a manual you
+					can read before you ship. Unlike the fitness standards, this one can be finished.
+				</p>
+			</div>
+		</section>
+
+		<section class="panel">
+			<header class="panel-head">
+				<h2>Blocks</h2>
+				<span class="eyebrow">{ALL_ITEMS.length} items · {dueCount} due</span>
+			</header>
+			<div class="panel-body blocks">
+				{#each blockStats as { block, stats } (block.key)}
+					<article class="block">
+						<div class="block-head">
+							<div>
+								<h3>{block.name}</h3>
+								<p class="ref readout faint">{SOURCES[block.source].label.split(',')[0]} · {block.ref}</p>
+							</div>
+							<span class="count readout" class:done={stats.mastered === stats.total}>
+								{stats.mastered}<span class="faint">/{stats.total}</span>
+							</span>
+						</div>
+						<p class="blurb muted">{block.blurb}</p>
+						<div class="bar" aria-hidden="true">
+							<span
+								class="fill"
+								class:done={stats.mastered === stats.total}
+								style="width:{(stats.mastered / stats.total) * 100}%"
+							></span>
+						</div>
+						<div class="row block-actions">
+							<button class="btn btn-ghost tiny" type="button" onclick={() => startDrill(block.key)}>Drill</button>
+							<button
+								class="btn btn-ghost tiny"
+								type="button"
+								onclick={() => {
+									scope = block.key;
+									mode = 'learn';
+								}}>Read</button
+							>
+						</div>
+					</article>
+				{/each}
+			</div>
+		</section>
+	</div>
+{:else if mode === 'learn'}
+	<div class="stack">
+		<div class="row toolbar">
+			<button class="btn btn-ghost" type="button" onclick={() => { mode = 'overview'; scope = null; }}>← Back</button>
+			<select bind:value={scope} aria-label="Which block to read">
+				<option value={null}>Everything</option>
+				{#each BLOCKS as b (b.key)}<option value={b.key}>{b.name}</option>{/each}
+			</select>
+		</div>
+
+		{#each BLOCKS.filter((b) => !scope || b.key === scope) as block (block.key)}
+			<section class="panel">
+				<header class="panel-head">
+					<h2>{block.name}</h2>
+					<span class="eyebrow">{SOURCES[block.source].label} · {block.ref}</span>
+				</header>
+				<div class="panel-body">
+					<p class="blurb muted">{block.blurb}</p>
+					<dl class="learn">
+						{#each block.learn as row}
+							<dt class="readout">{row.label}</dt>
+							<dd>{row.body}</dd>
+						{/each}
+					</dl>
+					{#if block.note}
+						<p class="note"><span class="eyebrow">NOTE</span> {block.note}</p>
+					{/if}
+					<div class="row">
+						<button class="btn btn-ghost tiny" type="button" onclick={() => startDrill(block.key)}>Drill this block</button>
+						<a class="src eyebrow" href={SOURCES[block.source].url} target="_blank" rel="noreferrer">SOURCE</a>
+					</div>
+				</div>
+			</section>
+		{/each}
+	</div>
+{:else if mode === 'drill' && current}
+	<div class="drill">
+		<div class="drill-head">
+			<button class="btn btn-ghost tiny" type="button" onclick={() => (mode = 'overview')}>Stop</button>
+			<span class="eyebrow">{scopeName} · {index + 1} of {session.length}</span>
+			<span class="lvl readout faint">LVL {studyRecord(current.id).level}</span>
+		</div>
+		<div class="progress" aria-hidden="true">
+			<span style="width:{((index) / session.length) * 100}%"></span>
+		</div>
+
+		<section class="panel question">
+			<div class="panel-body">
+				<span class="eyebrow">{current.blockName}</span>
+				<h2 class="prompt">{current.prompt}</h2>
+
+				{#if current.type === 'choice'}
+					<ul class="options">
+						{#each current.options as option}
+							<li>
+								<button
+									type="button"
+									class="option"
+									class:correct={verdict && option === current.answer}
+									class:wrong={verdict === 'wrong' && option !== current.answer}
+									disabled={!!verdict}
+									onclick={() => answerChoice(option)}>{option}</button
+								>
+							</li>
+						{/each}
+					</ul>
+				{:else if current.type === 'recall'}
+					<form
+						onsubmit={(e) => {
+							e.preventDefault();
+							verdict ? next() : answerRecall();
+						}}
+					>
+						<textarea
+							bind:value={typed}
+							rows="3"
+							placeholder="Type it out"
+							disabled={!!verdict}
+							aria-label="Your answer"
+						></textarea>
+						{#if !verdict}
+							<button class="btn btn-primary" type="submit" disabled={!typed.trim()}>Check</button>
+						{/if}
+					</form>
+				{:else if current.type === 'order'}
+					<ol class="ordering">
+						{#each ordering as step, i (step)}
+							<li>
+								<span class="pos readout">{i + 1}</span>
+								<span class="step" class:ok={verdict && step === current.answer[i]} class:bad={verdict === 'wrong' && step !== current.answer[i]}>{step}</span>
+								<span class="nudge">
+									<button type="button" class="btn btn-ghost tiny" disabled={!!verdict || i === 0} onclick={() => move(i, i - 1)} aria-label="Move {step} up">↑</button>
+									<button type="button" class="btn btn-ghost tiny" disabled={!!verdict || i === ordering.length - 1} onclick={() => move(i, i + 1)} aria-label="Move {step} down">↓</button>
+								</span>
+							</li>
+						{/each}
+					</ol>
+					{#if !verdict}
+						<button class="btn btn-primary" type="button" onclick={answerOrder}>Check order</button>
+					{/if}
+				{/if}
+
+				{#if verdict}
+					<div class="verdict is-{verdict}">
+						<strong>
+							{verdict === 'right' ? 'Correct.' : verdict === 'close' ? 'Close enough — but the exact wording is:' : 'Not quite.'}
+						</strong>
+						{#if verdict !== 'right'}
+							<p class="answer">
+								{#if current.type === 'order'}{current.answer.join(' → ')}{:else}{current.answer}{/if}
+							</p>
+						{/if}
+					</div>
+					<button class="btn btn-primary" type="button" onclick={next}>
+						{index < session.length - 1 ? 'Next' : 'Finish'}
+					</button>
+				{/if}
+			</div>
+		</section>
+	</div>
+{:else if mode === 'summary'}
+	<section class="panel">
+		<header class="panel-head">
+			<h2>Session complete</h2>
+			<span class="eyebrow">{scopeName}</span>
+		</header>
+		<div class="panel-body">
+			<div class="big readout">{sessionCorrect}<span class="of">/{sessionResults.length}</span></div>
+			<p class="muted">
+				{#if sessionCorrect === sessionResults.length}
+					Clean sweep. Those items move up a level and come back later, spaced further out.
+				{:else}
+					Missed items drop back to level 0 and return in the next session.
+				{/if}
+			</p>
+			<ul class="results">
+				{#each sessionResults as r}
+					<li class:miss={!r.correct}>
+						<span class="chip {r.correct ? 'is-met' : 'is-short'}">{r.correct ? 'OK' : 'MISS'}</span>
+						<span>{r.item.prompt}</span>
+					</li>
+				{/each}
+			</ul>
+			<div class="row">
+				<button class="btn btn-primary" type="button" onclick={() => startDrill(scope)}>Another round</button>
+				<button class="btn btn-ghost" type="button" onclick={() => (mode = 'overview')}>Back to blocks</button>
+			</div>
+		</div>
+	</section>
+{:else}
+	<section class="panel">
+		<div class="panel-body">
+			<p class="muted">Nothing left to drill in this block right now.</p>
+			<button class="btn btn-ghost" type="button" onclick={() => (mode = 'overview')}>Back</button>
+		</div>
+	</section>
+{/if}
+
+<style>
+	h2 {
+		font-size: 16px;
+	}
+	.hero .big,
+	.big {
+		font-family: var(--display);
+		font-size: 46px;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--phosphor);
+	}
+	.of {
+		font-size: 18px;
+		color: var(--faint);
+	}
+	.hero-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 1rem;
+		flex-wrap: wrap;
+		margin: 0.3rem 0 0.8rem;
+	}
+	.hero-actions {
+		display: flex;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.sub {
+		margin: 0.2rem 0 0;
+		font-size: 12.5px;
+	}
+	.fine {
+		font-size: 12px;
+		max-width: 78ch;
+		margin: 0.8rem 0 0;
+		line-height: 1.5;
+	}
+	.bar {
+		height: 4px;
+		background: var(--panel-3);
+		border-radius: 2px;
+		overflow: hidden;
+	}
+	.big-bar {
+		height: 6px;
+	}
+	.fill {
+		display: block;
+		height: 100%;
+		background: var(--phosphor);
+	}
+	.fill.done {
+		background: var(--met);
+	}
+
+	.blocks {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+		gap: 1.1rem;
+	}
+	.block-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 0.6rem;
+	}
+	h3 {
+		font-size: 15px;
+	}
+	.ref {
+		margin: 0.1rem 0 0;
+		font-size: 10px;
+		letter-spacing: 0.08em;
+	}
+	.count {
+		font-family: var(--display);
+		font-size: 20px;
+		font-weight: 700;
+		color: var(--phosphor);
+	}
+	.count.done {
+		color: var(--met);
+	}
+	.blurb {
+		font-size: 12.5px;
+		margin: 0.4rem 0 0.5rem;
+		line-height: 1.45;
+	}
+	.block-actions {
+		margin-top: 0.55rem;
+	}
+
+	.toolbar {
+		flex-wrap: wrap;
+	}
+	.toolbar select {
+		width: auto;
+		min-width: 14rem;
+	}
+	.learn {
+		display: grid;
+		grid-template-columns: minmax(4.5rem, auto) 1fr;
+		gap: 0.35rem 0.9rem;
+		margin: 0.6rem 0 0;
+	}
+	.learn dt {
+		color: var(--phosphor);
+		font-size: 12px;
+		letter-spacing: 0.06em;
+		padding-top: 0.1rem;
+	}
+	.learn dd {
+		margin: 0;
+		font-size: 13.5px;
+		line-height: 1.5;
+	}
+	.note {
+		margin: 0.9rem 0 0.6rem;
+		font-size: 12.5px;
+		background: rgba(255, 176, 32, 0.06);
+		border-left: 2px solid var(--phosphor);
+		padding: 0.5rem 0.7rem;
+		max-width: 80ch;
+	}
+	.src {
+		text-decoration: none;
+	}
+
+	.drill-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.5rem;
+	}
+	.lvl {
+		font-size: 10px;
+		letter-spacing: 0.16em;
+	}
+	.progress {
+		height: 2px;
+		background: var(--panel-3);
+		margin-bottom: 1rem;
+	}
+	.progress span {
+		display: block;
+		height: 100%;
+		background: var(--phosphor);
+		transition: width 200ms ease;
+	}
+	.question {
+		max-width: 820px;
+	}
+	.prompt {
+		font-size: clamp(1.05rem, 2.4vw, 1.45rem);
+		text-transform: none;
+		letter-spacing: 0.01em;
+		line-height: 1.3;
+		margin: 0.35rem 0 1rem;
+		color: var(--text);
+	}
+	.options {
+		list-style: none;
+		margin: 0 0 1rem;
+		padding: 0;
+		display: grid;
+		gap: 0.5rem;
+	}
+	.option {
+		width: 100%;
+		text-align: left;
+		background: var(--panel-3);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		padding: 0.65rem 0.85rem;
+		cursor: pointer;
+		font-size: 14px;
+		line-height: 1.4;
+		transition: border-color 120ms ease, background 120ms ease;
+	}
+	.option:hover:not(:disabled) {
+		border-color: var(--phosphor);
+		background: #1c2b37;
+	}
+	.option:disabled {
+		cursor: default;
+	}
+	.option.correct {
+		border-color: var(--met);
+		background: rgba(57, 217, 138, 0.12);
+		color: var(--met);
+	}
+	.option.wrong {
+		opacity: 0.45;
+	}
+	textarea {
+		width: 100%;
+		margin-bottom: 0.75rem;
+		font-family: var(--body);
+		line-height: 1.5;
+	}
+	.ordering {
+		list-style: none;
+		margin: 0 0 1rem;
+		padding: 0;
+		display: grid;
+		gap: 0.35rem;
+	}
+	.ordering li {
+		display: grid;
+		grid-template-columns: 1.6rem 1fr auto;
+		align-items: center;
+		gap: 0.6rem;
+		background: var(--panel-3);
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		padding: 0.35rem 0.6rem;
+	}
+	.pos {
+		color: var(--phosphor-dim);
+		font-size: 12px;
+	}
+	.step {
+		font-size: 14px;
+	}
+	.step.ok {
+		color: var(--met);
+	}
+	.step.bad {
+		color: var(--short);
+	}
+	.nudge {
+		display: flex;
+		gap: 0.25rem;
+	}
+	.verdict {
+		margin: 0.5rem 0 1rem;
+		padding: 0.7rem 0.85rem;
+		border-left: 2px solid currentColor;
+		background: rgba(255, 255, 255, 0.02);
+		font-size: 14px;
+	}
+	.verdict.is-right {
+		color: var(--met);
+	}
+	.verdict.is-close {
+		color: var(--close);
+	}
+	.verdict.is-wrong {
+		color: var(--short);
+	}
+	.answer {
+		margin: 0.35rem 0 0;
+		color: var(--text);
+		line-height: 1.5;
+	}
+	.results {
+		list-style: none;
+		margin: 1rem 0;
+		padding: 0;
+		display: grid;
+		gap: 0.4rem;
+	}
+	.results li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.6rem;
+		align-items: start;
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.results li.miss {
+		color: var(--text);
+	}
+	.tiny {
+		font-size: 11px;
+		padding: 0.2rem 0.55rem;
+	}
+</style>
