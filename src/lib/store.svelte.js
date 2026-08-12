@@ -172,18 +172,24 @@ export function isDue(itemId, today = dayNumber()) {
 
 /**
  * Build a drill session: unseen items first, then due items weakest-first.
- * Optionally scoped to one block.
+ *
+ * `blocks` scopes the pool — a single block key, an array of them, or null for
+ * everything. `dueOnly` drops items that are neither new nor due, which is what
+ * you want for a quick pass rather than a grind through material already known.
  */
-export function buildSession(allItems, size = 10, blockKey = null) {
-	const pool = blockKey ? allItems.filter((i) => i.block === blockKey) : allItems;
+export function buildSession(allItems, size = 10, blocks = null, { dueOnly = false } = {}) {
+	const keys = blocks == null ? null : Array.isArray(blocks) ? blocks : [blocks];
+	const pool = keys?.length ? allItems.filter((i) => keys.includes(i.block)) : allItems;
 	const today = dayNumber();
 	const unseen = pool.filter((i) => !app.study[i.id]);
 	const due = pool
 		.filter((i) => app.study[i.id] && isDue(i.id, today))
 		.sort((a, b) => studyRecord(a.id).level - studyRecord(b.id).level);
-	const rest = pool
-		.filter((i) => app.study[i.id] && !isDue(i.id, today))
-		.sort((a, b) => studyRecord(a.id).level - studyRecord(b.id).level);
+	const rest = dueOnly
+		? []
+		: pool
+				.filter((i) => app.study[i.id] && !isDue(i.id, today))
+				.sort((a, b) => studyRecord(a.id).level - studyRecord(b.id).level);
 	return [...unseen, ...due, ...rest].slice(0, size);
 }
 

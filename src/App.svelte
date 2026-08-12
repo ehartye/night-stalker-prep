@@ -7,20 +7,29 @@
 	import Academic from './lib/components/Academic.svelte';
 	import FieldManual from './lib/components/FieldManual.svelte';
 	import Study from './lib/components/Study.svelte';
+	import Flashcards from './lib/components/Flashcards.svelte';
 
 	import { GATES } from './lib/data/pipeline.js';
+	import { ALL_ITEMS } from './lib/data/study.js';
 	import { STANDARDS, STANDARD_BY_KEY, statusFor } from './lib/data/standards.js';
-	import { app, persist, readiness, bestFor, latestAft, resetAll, exportJson, importJson } from './lib/store.svelte.js';
+	import { app, persist, readiness, bestFor, latestAft, resetAll, exportJson, importJson, masteryOf, buildSession } from './lib/store.svelte.js';
 	import { formatTime, daysUntil, milDate } from './lib/format.js';
 
+	/**
+	 * Academics lead. Fitness is a months-long grind measured in weeks; the
+	 * memorisation is a closed list that can be finished before shipping, and it
+	 * is what she is graded on first. Putting it behind the fitness tabs buried
+	 * the thing she should open the app for.
+	 */
 	const VIEWS = [
+		{ key: 'cards', label: 'Flashcards' },
+		{ key: 'study', label: 'Study' },
+		{ key: 'manual', label: 'Field manual' },
 		{ key: 'board', label: 'Status board' },
 		{ key: 'standards', label: 'Standards' },
 		{ key: 'aft', label: 'AFT' },
 		{ key: 'log', label: 'Logbook' },
-		{ key: 'study', label: 'Study' },
-		{ key: 'academic', label: 'Academic' },
-		{ key: 'manual', label: 'Field manual' }
+		{ key: 'academic', label: 'Academic' }
 	];
 
 	let view = $state('board');
@@ -35,6 +44,8 @@
 
 	const score = $derived(readiness());
 	const aft = $derived(latestAft());
+	const academics = $derived(masteryOf(ALL_ITEMS));
+	const dueNow = $derived(buildSession(ALL_ITEMS, 9999, null, { dueOnly: true }).length);
 
 	const nextGate = $derived.by(() => {
 		const dated = GATES.map((g) => ({ gate: g, days: daysUntil(app.profile.gates[g.key]) })).filter(
@@ -207,6 +218,39 @@
 <main>
 	{#if view === 'board'}
 		<div class="board">
+			<!-- First thing on the page, because it is the first thing she is tested on. -->
+			<section class="panel academics">
+				<header class="panel-head">
+					<h2>Academics</h2>
+					<span class="eyebrow">the part that can be finished before you ship</span>
+				</header>
+				<div class="panel-body">
+					<div class="ac-row">
+						<div class="ac-score">
+							<div class="ac-big readout">
+								{academics.mastered}<span class="of">/{academics.total}</span>
+							</div>
+							<span class="eyebrow">mastered</span>
+							<div class="bar" aria-hidden="true">
+								<span class="fill is-met" style="width:{(academics.mastered / academics.total) * 100}%"></span>
+							</div>
+						</div>
+						<div class="ac-actions">
+							<button class="btn btn-primary ac-btn" type="button" onclick={() => (view = 'cards')}>
+								Flashcards
+								{#if dueNow}<span class="ac-due">{dueNow} due</span>{/if}
+							</button>
+							<button class="btn ac-btn" type="button" onclick={() => (view = 'study')}>
+								Study &amp; drill
+							</button>
+							<button class="btn ac-btn" type="button" onclick={() => (view = 'manual')}>
+								Field manual
+							</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
 			<div class="board-left stack">
 				<section class="panel">
 					<header class="panel-head">
@@ -312,6 +356,8 @@
 		<LogBook preselect={logTarget} />
 	{:else if view === 'study'}
 		<Study />
+	{:else if view === 'cards'}
+		<Flashcards />
 	{:else if view === 'academic'}
 		<Academic />
 	{:else}
@@ -427,6 +473,70 @@
 	}
 	.route {
 		grid-column: 1 / -1;
+	}
+
+	.academics {
+		grid-column: 1 / -1;
+		border-color: var(--phosphor-dim);
+	}
+	.ac-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.5rem;
+		flex-wrap: wrap;
+	}
+	.ac-score {
+		min-width: 0;
+		flex: 0 1 auto;
+	}
+	.ac-big {
+		font-size: clamp(1.8rem, 5vw, 2.6rem);
+		line-height: 1;
+		color: var(--phosphor);
+	}
+	.ac-big .of {
+		font-size: 0.5em;
+		color: var(--faint);
+	}
+	.ac-score .bar {
+		margin-top: 0.5rem;
+		width: min(260px, 60vw);
+	}
+	.ac-actions {
+		display: flex;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+		flex: 1 1 auto;
+		justify-content: flex-end;
+	}
+	.ac-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.7rem 1.1rem;
+	}
+	.ac-due {
+		background: #1a1200;
+		color: var(--phosphor);
+		border-radius: 999px;
+		padding: 0.05rem 0.5rem;
+		font-size: 11px;
+		letter-spacing: 0.06em;
+	}
+	.btn-primary .ac-due {
+		background: rgba(0, 0, 0, 0.22);
+		color: #1a1200;
+	}
+	@media (max-width: 620px) {
+		.ac-actions {
+			justify-content: stretch;
+			width: 100%;
+		}
+		.ac-btn {
+			flex: 1 1 auto;
+			justify-content: center;
+		}
 	}
 	@media (max-width: 940px) {
 		.board {
