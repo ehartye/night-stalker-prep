@@ -1,24 +1,32 @@
 <script>
 	/**
-	 * Flashcards: challenge, reveal, self-grade, next. Nothing else on screen.
+	 * Flashcards: challenge, reveal, check yourself, next. Nothing else on screen.
 	 *
 	 * This is deliberately not the drill. The drill offers multiple choice, which
 	 * lets you recognise an answer you could not have produced; cards make you
-	 * produce it first. Grading is honest self-report, and it feeds the same
-	 * spaced-repetition ladder the drill does, so progress is one number.
+	 * produce it first.
+	 *
+	 * Practice only — it records nothing. Marking yourself is self-report, and
+	 * self-report is a poor thing to hang a mastery number on: the temptation to
+	 * wave a card through is strongest exactly when you did not know it. Mastery
+	 * is earned in the drill, where the answer is checked rather than claimed.
+	 * `recordAnswer` is deliberately not imported here.
 	 */
 	import { BLOCKS, ALL_ITEMS } from '../data/study.js';
-	import { buildSession, recordAnswer, masteryOf, isDue, studyRecord } from '../store.svelte.js';
+	import { buildSession, masteryOf, isDue, studyRecord } from '../store.svelte.js';
 
 	let stage = $state('setup'); // setup | running | done
 	let picked = $state(new Set(BLOCKS.map((b) => b.key)));
 	let dueOnly = $state(false);
+	let missedOnly = $state(false);
 	let deckSize = $state(20);
 
 	let deck = $state([]);
 	let index = $state(0);
 	let revealed = $state(false);
 	let results = $state([]);
+	/** Seen this sitting. Not persisted — it only stops decks repeating. */
+	let practiced = $state(new Set());
 
 	const SIZES = [10, 20, 40, 0]; // 0 = everything selected
 
@@ -30,7 +38,12 @@
 	);
 
 	const available = $derived(
-		buildSession(ALL_ITEMS, 9999, [...picked], { dueOnly }).length
+		buildSession(ALL_ITEMS, 9999, [...picked], { dueOnly, missedOnly }).length
+	);
+
+	/** Across everything, not just the chosen pools — it is a reason to pick pools. */
+	const missedTotal = $derived(
+		buildSession(ALL_ITEMS, 9999, null, { missedOnly: true }).length
 	);
 
 	const card = $derived(deck[index] ?? null);
@@ -53,8 +66,27 @@
 
 	function start() {
 		const size = deckSize === 0 ? 9999 : deckSize;
-		deck = buildSession(ALL_ITEMS, size, [...picked], { dueOnly });
-		if (!deck.length) return;
+		const eligible = buildSession(ALL_ITEMS, 9999, [...picked], { dueOnly, missedOnly });
+		if (!eligible.length) return;
+
+		// Because nothing is recorded, the pool order never changes on its own —
+		// so without this, "another deck" would deal the same twenty cards for
+		// ever. Cards already seen this sitting go to the back until the pool is
+		// exhausted, then it starts again. Held in memory only: a reload is a
+		// fresh start, which is the right behaviour for practice.
+		let fresh = eligible.filter((i) => !practiced.has(i.id));
+		if (!fresh.length) {
+			practiced = new Set();
+			fresh = eligible;
+		}
+		const chosen = fresh.slice(0, size);
+		if (chosen.length < size) {
+			const seen = new Set(chosen.map((i) => i.id));
+			chosen.push(...eligible.filter((i) => !seen.has(i.id)).slice(0, size - chosen.length));
+		}
+
+		practiced = new Set([...practiced, ...chosen.map((i) => i.id)]);
+		deck = chosen;
 		index = 0;
 		revealed = false;
 		results = [];
@@ -67,7 +99,7 @@
 
 	function grade(gotIt) {
 		if (!revealed) return;
-		recordAnswer(card.id, gotIt);
+		// Session tally only — nothing leaves this component.
 		results = [...results, gotIt];
 		if (index < deck.length - 1) {
 			index += 1;
@@ -124,14 +156,39 @@
 		<section class="panel">
 			<header class="panel-head">
 				<h2>Flashcards</h2>
-				<span class="eyebrow">no options, no hints — say it, then check</span>
+				<span class="eyebrow">practice only — nothing is recorded</span>
 			</header>
 			<div class="panel-body">
 				<p class="lead muted">
-					Pick what to draw from. Cards show the challenge alone; you recall the answer, then mark
-					yourself. Honest marking is the whole mechanism — a card you wave through comes back later
-					as one you do not know.
+					Pick what to draw from. Cards show the challenge alone — no options, no hints. Say the
+					answer out loud, then check it. Run the same pool as many times as you like; none of it
+					counts for or against you. Mastery is earned in the drill, where the answer is checked
+					rather than claimed.
 				</p>
+
+				<!-- The cards that have already caught her out are the ones worth
+				     practising, so this is an option in its own right rather than a
+				     third checkbox below the fold. -->
+				<button
+					class="missed"
+					class:on={missedOnly}
+					type="button"
+					aria-pressed={missedOnly}
+					disabled={!missedTotal}
+					onclick={() => (missedOnly = !missedOnly)}
+				>
+					<span class="missed-main">
+						<span class="missed-name">Only what you have missed in the drill</span>
+						<span class="missed-sub faint">
+							{#if missedTotal}
+								{missedTotal} question{missedTotal === 1 ? '' : 's'} the drill has caught you on
+							{:else}
+								Nothing missed yet — the drill has to catch you first
+							{/if}
+						</span>
+					</span>
+					<span class="missed-count readout">{missedTotal}</span>
+				</button>
 
 				<div class="pool-head">
 					<span class="eyebrow">Pools</span>
@@ -193,8 +250,12 @@
 					</button>
 					{#if picked.size && !available}
 						<p class="faint fine">
-							Nothing is new or due in those pools. Turn off “only what is new or due” to review
-							anyway.
+							{#if missedOnly}
+								Nothing missed in those pools. Widen the pools, or turn off the missed filter.
+							{:else}
+								Nothing is new or due in those pools. Turn off “only what is new or due” to review
+								anyway.
+							{/if}
 						</p>
 					{/if}
 				</div>
@@ -259,8 +320,9 @@
 					{correctCount}<span class="of">/{deck.length}</span>
 				</div>
 				<p class="lead muted">
-					Missed cards drop to the bottom of the ladder and come back sooner. That is the point of
-					marking honestly.
+					Practice only — nothing was recorded, so that score is yours alone. Another deck moves on
+					to cards this sitting has not shown yet. When one keeps catching you out, take it to the
+					drill and make it count.
 				</p>
 				<div class="row wrap">
 					<button class="btn btn-primary" type="button" onclick={again}>Another deck</button>
@@ -275,6 +337,57 @@
 	.btn-sm {
 		padding: 0.25rem 0.6rem;
 		font-size: 12px;
+	}
+	.missed {
+		width: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		text-align: left;
+		margin-top: 1rem;
+		background: var(--panel-3);
+		border: 1px solid var(--rule-bright);
+		border-radius: var(--radius);
+		padding: 0.7rem 0.9rem;
+		cursor: pointer;
+		color: inherit;
+		font: inherit;
+		transition: border-color 120ms ease, background 120ms ease;
+	}
+	.missed:hover:not(:disabled) {
+		border-color: var(--short);
+	}
+	.missed.on {
+		border-color: var(--short);
+		background: rgba(242, 84, 91, 0.1);
+	}
+	.missed:disabled {
+		opacity: 0.55;
+		cursor: default;
+	}
+	.missed-main {
+		display: grid;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+	.missed-name {
+		font-size: 14px;
+	}
+	.missed.on .missed-name::before {
+		content: '✓ ';
+		color: var(--short);
+	}
+	.missed-sub {
+		font-size: 12px;
+	}
+	.missed-count {
+		flex: 0 0 auto;
+		font-size: 20px;
+		color: var(--short);
+	}
+	.missed:disabled .missed-count {
+		color: var(--faint);
 	}
 	.pool-head {
 		display: flex;

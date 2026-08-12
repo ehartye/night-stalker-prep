@@ -238,10 +238,12 @@
 						<div class="ac-actions">
 							<button class="btn btn-primary ac-btn" type="button" onclick={() => (view = 'cards')}>
 								Flashcards
-								{#if dueNow}<span class="ac-due">{dueNow} due</span>{/if}
 							</button>
+							<!-- The due count belongs on the drill, because the drill is the
+							     only thing that moves it. Flashcards record nothing. -->
 							<button class="btn ac-btn" type="button" onclick={() => (view = 'study')}>
 								Study &amp; drill
+								{#if dueNow}<span class="ac-due">{dueNow} due</span>{/if}
 							</button>
 							<button class="btn ac-btn" type="button" onclick={() => (view = 'manual')}>
 								Field manual
