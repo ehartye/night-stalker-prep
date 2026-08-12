@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { app, buildSession, recordAnswer } from './store.svelte.js';
+import { app, buildSession, recordAnswer, everMissed } from './store.svelte.js';
 import { ALL_ITEMS, BLOCKS } from './data/study.js';
 
 const keyOf = (n) => BLOCKS[n].key;
@@ -59,5 +59,52 @@ describe('buildSession scoping', () => {
 		recordAnswer(target.id, false);
 		const session = buildSession(ALL_ITEMS, 9999, null, { dueOnly: true });
 		expect(session.some((i) => i.id === target.id)).toBe(true);
+	});
+});
+
+describe('missed questions as a practice pool', () => {
+	beforeEach(() => {
+		app.study = {};
+	});
+
+	it('counts nothing as missed before anything is answered', () => {
+		expect(buildSession(ALL_ITEMS, 9999, null, { missedOnly: true })).toEqual([]);
+	});
+
+	it('remembers a wrong answer', () => {
+		const target = ALL_ITEMS[0];
+		recordAnswer(target.id, false);
+		expect(everMissed(target.id)).toBe(true);
+		const session = buildSession(ALL_ITEMS, 9999, null, { missedOnly: true });
+		expect(session.map((i) => i.id)).toEqual([target.id]);
+	});
+
+	it('does not treat a clean answer as missed', () => {
+		const target = ALL_ITEMS[0];
+		recordAnswer(target.id, true);
+		expect(everMissed(target.id)).toBe(false);
+		expect(buildSession(ALL_ITEMS, 9999, null, { missedOnly: true })).toEqual([]);
+	});
+
+	it('keeps a card that was missed once and then learned', () => {
+		// The whole point: recovering to full mastery should not erase the history
+		// of having been caught out, because that is what is worth practising.
+		const target = ALL_ITEMS[0];
+		recordAnswer(target.id, false);
+		recordAnswer(target.id, true);
+		recordAnswer(target.id, true);
+		expect(everMissed(target.id)).toBe(true);
+		expect(buildSession(ALL_ITEMS, 9999, null, { missedOnly: true }).map((i) => i.id)).toEqual([
+			target.id
+		]);
+	});
+
+	it('narrows to the chosen pools as well', () => {
+		const a = ALL_ITEMS[0];
+		const other = ALL_ITEMS.find((i) => i.block !== a.block);
+		recordAnswer(a.id, false);
+		recordAnswer(other.id, false);
+		const session = buildSession(ALL_ITEMS, 9999, [a.block], { missedOnly: true });
+		expect(session.map((i) => i.id)).toEqual([a.id]);
 	});
 });

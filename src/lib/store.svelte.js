@@ -171,15 +171,33 @@ export function isDue(itemId, today = dayNumber()) {
 }
 
 /**
+ * True when a drill answer for this item has ever been wrong. Level resets to
+ * zero on a miss, but `seen` and `correct` both keep counting, so their gap is
+ * the memory of it — a card can be back at full mastery and still have a
+ * history of catching you out, which is exactly what is worth practising.
+ */
+export function everMissed(itemId) {
+	const r = app.study[itemId];
+	return !!r && r.seen > r.correct;
+}
+
+/**
  * Build a drill session: unseen items first, then due items weakest-first.
  *
  * `blocks` scopes the pool — a single block key, an array of them, or null for
  * everything. `dueOnly` drops items that are neither new nor due, which is what
  * you want for a quick pass rather than a grind through material already known.
+ * `missedOnly` narrows to items the drill has caught you on at least once.
  */
-export function buildSession(allItems, size = 10, blocks = null, { dueOnly = false } = {}) {
+export function buildSession(
+	allItems,
+	size = 10,
+	blocks = null,
+	{ dueOnly = false, missedOnly = false } = {}
+) {
 	const keys = blocks == null ? null : Array.isArray(blocks) ? blocks : [blocks];
-	const pool = keys?.length ? allItems.filter((i) => keys.includes(i.block)) : allItems;
+	let pool = keys?.length ? allItems.filter((i) => keys.includes(i.block)) : allItems;
+	if (missedOnly) pool = pool.filter((i) => everMissed(i.id));
 	const today = dayNumber();
 	const unseen = pool.filter((i) => !app.study[i.id]);
 	const due = pool
