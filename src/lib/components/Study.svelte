@@ -19,6 +19,18 @@
 	let verdict = $state(null); // null | 'right' | 'close' | 'wrong'
 	let sessionResults = $state([]);
 
+	/**
+	 * Back to the top on every move. A long question — the Soldier's Creed, a
+	 * terrain definition, an insignia with four options — leaves the page scrolled
+	 * down, and without this the next question opens mid-way through itself. Same
+	 * for entering the reading material from a block far down the list.
+	 */
+	$effect(() => {
+		mode;
+		index;
+		window.scrollTo({ top: 0, behavior: 'instant' });
+	});
+
 	const overall = $derived(masteryOf(ALL_ITEMS));
 	const blockStats = $derived(
 		BLOCKS.map((b) => ({ block: b, stats: masteryOf(b.items) }))
@@ -184,7 +196,7 @@
 				</header>
 				<div class="panel-body">
 					<p class="blurb muted">{block.blurb}</p>
-					<dl class="learn" class:with-art={block.learn.some((r) => r.image)}>
+					<dl class="learn" class:with-art={block.learn.some((r) => r.images?.length)}>
 						{#each block.learn as row}
 							<dt class="readout">{row.label}</dt>
 							<dd>
@@ -404,7 +416,31 @@
 	.blocks {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-		gap: 1.1rem;
+		gap: 0.9rem;
+	}
+	/* Each block is a bordered card rather than loose text in a stack. Without
+	   this the blocks ran together, and a block's Drill and Read buttons read as
+	   though they belonged to the block above — which would mean drilling the
+	   wrong thing. A rule between rows would not have worked, because the grid
+	   reflows to several columns on a wide screen. */
+	.block {
+		display: flex;
+		flex-direction: column;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
+		background: var(--panel-2);
+		padding: 0.8rem 0.85rem 0.7rem;
+		transition: border-color 120ms ease;
+	}
+	.block:hover {
+		border-color: var(--rule-bright);
+	}
+	/* The hairline ties the buttons to their own card: they sit below a line
+	   that is clearly inside this block, not floating between two of them. */
+	.block-actions {
+		margin-top: auto;
+		padding-top: 0.65rem;
+		border-top: 1px solid var(--rule);
 	}
 	.block-head {
 		display: flex;
@@ -434,10 +470,6 @@
 		margin: 0.4rem 0 0.5rem;
 		line-height: 1.45;
 	}
-	.block-actions {
-		margin-top: 0.55rem;
-	}
-
 	.toolbar {
 		flex-wrap: wrap;
 	}

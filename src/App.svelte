@@ -37,6 +37,16 @@
 	let settingsOpen = $state(false);
 	let importError = $state('');
 
+	/**
+	 * Start each section at the top. Without this, switching from the bottom of a
+	 * long page lands you halfway down the next one, which reads as the new
+	 * section being broken rather than merely scrolled.
+	 */
+	$effect(() => {
+		view;
+		window.scrollTo({ top: 0, behavior: 'instant' });
+	});
+
 	function goLog(key) {
 		logTarget = key;
 		view = 'log';

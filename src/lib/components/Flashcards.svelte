@@ -139,6 +139,18 @@
 		}
 	}
 
+	/**
+	 * The card face scrolls internally when an answer is long enough to overflow.
+	 * Reset it on every reveal and every new card, or the next face opens already
+	 * scrolled to where the last one was left.
+	 */
+	let faceEl = $state(null);
+	$effect(() => {
+		index;
+		revealed;
+		if (faceEl) faceEl.scrollTop = 0;
+	});
+
 	/** Long text has to shrink or it will not fit — cards are useless scrolled. */
 	function sizeClass(text) {
 		const n = Array.isArray(text) ? text.join(' ').length : String(text ?? '').length;
@@ -276,7 +288,7 @@
 		</div>
 
 		{#if !revealed}
-			<button class="face challenge" type="button" onclick={reveal}>
+			<button class="face challenge" type="button" bind:this={faceEl} onclick={reveal}>
 				{#if card.image}
 					<span class="art-plate" class:photo={card.imageKind === 'photo'}>
 						<img class="card-art" src={card.image} alt={card.imageAlt ?? ''} />
@@ -286,7 +298,7 @@
 				<span class="hint faint">tap or press space to reveal</span>
 			</button>
 		{:else}
-			<div class="face answer">
+			<div class="face answer" bind:this={faceEl}>
 				<p class="ask faint">{card.prompt}</p>
 				{#if Array.isArray(card.answer)}
 					<ol class="text list {sizeClass(card.answer)}">
