@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://web.resource.org/cc/"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="100"
+   height="120"
+   id="svg7966"
+   sodipodi:version="0.32"
+   inkscape:version="0.45.1"
+   version="1.0"
+   sodipodi:docbase="C:\Documents and Settings\Flanker\Desktop"
+   sodipodi:docname="US_Army_E-3.svg"
+   inkscape:output_extension="org.inkscape.output.svg.inkscape">
+  <defs
+     id="defs7968" />
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     gridtolerance="10000"
+     guidetolerance="10"
+     objecttolerance="10"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="5.6"
+     inkscape:cx="64.246926"
+     inkscape:cy="50.321641"
+     inkscape:document-units="px"
+     inkscape:current-layer="layer1"
+     inkscape:window-width="1280"
+     inkscape:window-height="1003"
+     inkscape:window-x="-4"
+     inkscape:window-y="-4"
+     width="100px"
+     height="120px"
+     inkscape:showpageshadow="false" />
+  <metadata
+     id="metadata7971">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-304.7098,-522.6233)">
+    <g
+       id="g7975"
+       transform="translate(-335.57515,429.12933)">
+      <path
+         id="path7835"
+         d="M 690.28495,98.0408 C 681.12964,123.46618 664.72878,145.43073 643.5662,161.44705 L 643.5662,184.13455 C 643.88925,184.61386 644.22892,185.07211 644.5662,185.5408 C 654.75132,199.69487 671.34112,208.94707 690.09745,208.94705 C 690.15984,208.94704 690.22261,208.94725 690.28495,208.94705 C 690.34732,208.94724 690.41006,208.94705 690.47245,208.94705 C 709.22879,208.94706 725.81859,199.69488 736.0037,185.5408 C 736.34098,185.0721 736.68066,184.61387 737.0037,184.13455 L 737.0037,161.44705 C 715.84113,145.43072 699.44027,123.46619 690.28495,98.0408 z "
+         style="fill:#294e3e;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+         sodipodi:nodetypes="cccsssssccc" />
+      <path
+         id="path7839"
+         d="M 690.28495,114.4783 C 680.48295,134.26691 666.25586,151.50107 648.90995,164.8533 L 648.90995,167.4783 L 648.8787,167.4783 L 648.8787,181.07205 C 657.90822,194.08109 672.94679,202.60331 689.97245,202.6033 C 707.39081,202.60329 722.73006,193.68439 731.6912,180.1658 L 731.6912,167.4783 L 731.65995,167.4783 L 731.65995,164.8533 C 714.31405,151.50106 700.08699,134.26692 690.28495,114.4783 z M 690.28495,135.25955 C 699.6763,149.56841 711.3906,162.22872 724.8787,172.69705 C 717.91494,184.75359 704.88814,192.8533 689.97245,192.8533 C 675.20235,192.85328 662.26645,184.9031 655.2537,173.0408 C 668.92578,162.50732 680.79239,149.72262 690.28495,135.25955 z "
+         style="fill:#f3c463;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
+    </g>
+  </g>
+</svg>

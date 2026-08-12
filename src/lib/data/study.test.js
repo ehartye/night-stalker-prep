@@ -130,3 +130,97 @@ describe('normalize', () => {
 		expect(normalize('Soldier’s')).toBe(normalize("Soldier's"));
 	});
 });
+
+describe('rank recognition', () => {
+	const block = BLOCKS.find((b) => b.key === 'insignia');
+	const sightItems = block.items.filter((i) => i.image);
+	// Items are generated in rank order, so their position is the seniority order.
+	const order = sightItems.map((i) => i.answer);
+
+	it('shows a picture on every recognition item', () => {
+		expect(sightItems.length).toBeGreaterThan(20);
+		for (const item of sightItems) {
+			expect(item.image, `${item.id} has no artwork`).toBeTruthy();
+			expect(item.imageAlt, `${item.id} has no alt text`).toBeTruthy();
+		}
+	});
+
+	it('draws wrong answers from adjacent ranks only', () => {
+		for (const item of sightItems) {
+			const at = order.indexOf(item.answer);
+			for (const option of item.options) {
+				if (option === item.answer) continue;
+				const distance = Math.abs(order.indexOf(option) - at);
+				expect(distance, `${item.id} offers a distant rank: ${option}`).toBeLessThanOrEqual(3);
+			}
+		}
+	});
+
+	it('teaches that E-1 wears nothing rather than omitting it', () => {
+		const none = block.items.find((i) => i.id === 'ins-pvt-none');
+		expect(none).toBeDefined();
+		expect(none.image).toBeUndefined();
+	});
+});
+
+describe('subdued rank block', () => {
+	const block = BLOCKS.find((b) => b.key === 'subdued');
+
+	it('shows photographs rather than the dress artwork', () => {
+		const photos = block.items.filter((i) => i.image);
+		expect(photos).toHaveLength(25);
+		for (const item of photos) {
+			expect(item.imageKind, `${item.id} is not marked a photo`).toBe('photo');
+		}
+	});
+
+	it('teaches the colour translation rule, not just the pictures', () => {
+		const gold = block.items.find((i) => i.id === 'ocp-rule-gold');
+		const silver = block.items.find((i) => i.id === 'ocp-rule-silver');
+		expect(gold.answer).toBe('Tan');
+		expect(silver.answer).toBe('Black');
+	});
+
+	it('draws wrong answers from adjacent ranks only', () => {
+		const sightItems = block.items.filter((i) => i.image);
+		const order = sightItems.map((i) => i.answer);
+		for (const item of sightItems) {
+			const at = order.indexOf(item.answer);
+			for (const option of item.options) {
+				if (option === item.answer) continue;
+				const distance = Math.abs(order.indexOf(option) - at);
+				expect(distance, `${item.id} offers a distant rank: ${option}`).toBeLessThanOrEqual(3);
+			}
+		}
+	});
+
+	it('shows the blank E-1 patch, which is an answer rather than a gap', () => {
+		// On OCP an E-1 wears a blank rank patch. Recognising blank as PVT is the
+		// point, so it is drilled like any other card.
+		const pvt = block.items.find((i) => i.id === 'ocp-PVT');
+		expect(pvt?.image, 'PVT has no subdued artwork').toBeTruthy();
+		expect(pvt.answer).toContain('(PVT)');
+	});
+
+	it('covers every rank, plus the candidate patch', () => {
+		const shown = block.items.filter((i) => i.image).map((i) => i.answer);
+		const want = [
+			'PVT', 'PV2', 'PFC', 'SPC', 'CPL', 'SGT', 'SSG', 'SFC', 'MSG',
+			'1SG', 'SGM', 'CSM', 'SMA', 'WOC', 'WO1', 'CW2', 'CW3', 'CW4', 'CW5',
+			'2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL'
+		];
+		for (const abbr of want) {
+			expect(
+				shown.some((n) => n.endsWith(`(${abbr})`)),
+				`${abbr} has no subdued artwork`
+			).toBe(true);
+		}
+	});
+
+	it('places the candidate patch next to the warrant ranks it precedes', () => {
+		// Its distractors are WO1 and the chiefs, so it has to sit beside them or
+		// the adjacency rule below would flag it.
+		const order = block.items.filter((i) => i.image).map((i) => i.answer);
+		expect(order.indexOf('Warrant Officer 1 (WO1)') - order.indexOf('Warrant Officer Candidate (WOC)')).toBe(1);
+	});
+});
