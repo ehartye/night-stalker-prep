@@ -188,13 +188,14 @@
 						{#each block.learn as row}
 							<dt class="readout">{row.label}</dt>
 							<dd>
-								{#if row.image}
-									<img
-										class="learn-art"
-										class:photo={row.imageKind === 'photo'}
-										src={row.image}
-										alt=""
-									/>
+								{#if row.images?.length}
+									<!-- A rank carries two pictures: the dress device and the
+									     subdued patch. Showing them side by side is the point. -->
+									<span class="learn-arts">
+										{#each row.images as im (im.src)}
+											<img class="learn-art" class:photo={im.kind === 'photo'} src={im.src} alt="" />
+										{/each}
+									</span>
 								{/if}
 								<span>{row.body}</span>
 							</dd>
@@ -542,6 +543,12 @@
 		display: flex;
 		align-items: center;
 		gap: 0.7rem;
+	}
+	.learn-arts {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		flex: 0 0 auto;
 	}
 	.learn-art {
 		height: 34px;

@@ -26,7 +26,12 @@ const EXPECTED = {
 	sma: 'Sergeant Major of the United States Army'
 };
 
-const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.svg')) : [];
+// Mostly SVG; the Warrant Officer Candidate device is only published raster.
+const files = existsSync(dir)
+	? readdirSync(dir).filter((f) => /\.(svg|png)$/.test(f))
+	: [];
+const svgFiles = files.filter((f) => f.endsWith('.svg'));
+const stem = (f) => f.replace(/\.(svg|png)$/, '');
 
 describe('bundled insignia artwork', () => {
 	it('has at least one file to work with', () => {
@@ -34,7 +39,7 @@ describe('bundled insignia artwork', () => {
 	});
 
 	it('contains only real SVG documents, not error pages', () => {
-		for (const f of files) {
+		for (const f of svgFiles) {
 			const body = readFileSync(join(dir, f), 'utf8');
 			expect(body, `${f} is not an SVG`).toMatch(/<svg[\s>]/);
 			expect(body, `${f} looks like an HTML error page`).not.toMatch(/<!DOCTYPE html>/i);
@@ -42,9 +47,16 @@ describe('bundled insignia artwork', () => {
 		}
 	});
 
+	it('contains real PNGs where the source is raster', () => {
+		for (const f of files.filter((x) => x.endsWith('.png'))) {
+			const bytes = readFileSync(join(dir, f));
+			expect([...bytes.subarray(0, 4)], `${f} is not a PNG`).toEqual([0x89, 0x50, 0x4e, 0x47]);
+		}
+	});
+
 	it('is named by rank abbreviation in lowercase', () => {
 		for (const f of files) {
-			expect(f, `${f} is not a lowercase abbreviation`).toMatch(/^[a-z0-9]+\.svg$/);
+			expect(f, `${f} is not a lowercase abbreviation`).toMatch(/^[a-z0-9]+\.(svg|png)$/);
 		}
 	});
 });
@@ -90,17 +102,24 @@ const RANKS_WITH_ART = [
 	'cpt',
 	'maj',
 	'ltc',
-	'col'
+	'col',
+	'bg',
+	'mg',
+	'ltg',
+	'gen',
+	'ga',
+	// Not a rank: the Warrant Officer Candidate device.
+	'woc'
 ];
 
 describe('coverage', () => {
 	it('has artwork for every rank that wears a device', () => {
-		const missing = RANKS_WITH_ART.filter((r) => !files.includes(`${r}.svg`));
+		const missing = RANKS_WITH_ART.filter((r) => !files.some((f) => stem(f) === r));
 		expect(missing, 'ranks without bundled artwork').toEqual([]);
 	});
 
 	it('bundles nothing that is not a known rank', () => {
-		const extra = files.filter((f) => !RANKS_WITH_ART.includes(f.replace('.svg', '')));
+		const extra = files.filter((f) => !RANKS_WITH_ART.includes(stem(f)));
 		expect(extra, 'unexpected files in the insignia directory').toEqual([]);
 	});
 });
@@ -132,6 +151,11 @@ describe('subdued OCP artwork', () => {
 		'sgm',
 		'csm',
 		'sma',
+		'bg',
+		'mg',
+		'ltg',
+		'gen',
+		'ga',
 		'2lt',
 		'1lt',
 		'cpt',
