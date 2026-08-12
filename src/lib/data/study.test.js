@@ -254,3 +254,59 @@ describe('no question is asked twice with different answers', () => {
 		expect(clashes, 'same question, different correct answers').toEqual([]);
 	});
 });
+
+describe('unit patches and posts', () => {
+	const block = BLOCKS.find((b) => b.key === 'patches');
+	const sight = block.items.filter((i) => i.image);
+
+	it('covers the active component divisions', () => {
+		const shown = sight.map((i) => i.answer).join(' | ');
+		for (const unit of [
+			'1st Infantry', '2nd Infantry', '3rd Infantry', '4th Infantry', '7th Infantry',
+			'10th Mountain', '25th Infantry', '1st Armored', '1st Cavalry', '11th Airborne',
+			'82nd Airborne', '101st Airborne'
+		]) {
+			expect(shown, `${unit} Division is missing`).toContain(unit);
+		}
+	});
+
+	it('covers the units on this particular pipeline', () => {
+		const shown = sight.map((i) => i.answer).join(' | ');
+		expect(shown).toContain('USASOC');
+		expect(shown).toContain('ARSOAC');
+		expect(shown).toContain('160th Special Operations Aviation Regiment');
+	});
+
+	it('pairs every unit with a post', () => {
+		for (const item of sight) {
+			const key = item.id.replace('pt-', '');
+			expect(
+				block.items.find((i) => i.id === `pt-post-${key}`),
+				`${item.answer} has no post question`
+			).toBeDefined();
+		}
+	});
+
+	it('uses the post names restored in 2025, not the 2023 ones', () => {
+		const posts = block.items
+			.filter((i) => i.id.startsWith('pt-post-'))
+			.flatMap((i) => i.options)
+			.join(' | ');
+		expect(posts, 'Fort Bragg should be current').toContain('Fort Bragg');
+		expect(posts, 'Fort Hood should be current').toContain('Fort Hood');
+		// The interim names belong only in the question about the renaming itself.
+		expect(posts).not.toContain('Fort Liberty');
+		expect(posts).not.toContain('Fort Cavazos');
+	});
+
+	it('does not claim the 160th has its own shoulder patch', () => {
+		const q = block.items.find((i) => i.id === 'pt-160-patch');
+		expect(q.answer).toBe('The USASOC patch');
+	});
+
+	it('labels every patch for a screen reader', () => {
+		for (const item of sight) {
+			expect(item.imageAlt, `${item.id} has no alt text`).toBeTruthy();
+		}
+	});
+});
