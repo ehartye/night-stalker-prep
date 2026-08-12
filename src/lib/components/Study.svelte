@@ -184,10 +184,20 @@
 				</header>
 				<div class="panel-body">
 					<p class="blurb muted">{block.blurb}</p>
-					<dl class="learn">
+					<dl class="learn" class:with-art={block.learn.some((r) => r.image)}>
 						{#each block.learn as row}
 							<dt class="readout">{row.label}</dt>
-							<dd>{row.body}</dd>
+							<dd>
+								{#if row.image}
+									<img
+										class="learn-art"
+										class:photo={row.imageKind === 'photo'}
+										src={row.image}
+										alt=""
+									/>
+								{/if}
+								<span>{row.body}</span>
+							</dd>
 						{/each}
 					</dl>
 					{#if block.note}
@@ -215,6 +225,11 @@
 		<section class="panel question">
 			<div class="panel-body">
 				<span class="eyebrow">{current.blockName}</span>
+				{#if current.image}
+					<figure class="insignia" class:photo={current.imageKind === 'photo'}>
+						<img src={current.image} alt={current.imageAlt ?? ''} />
+					</figure>
+				{/if}
 				<h2 class="prompt">{current.prompt}</h2>
 
 				{#if current.type === 'choice'}
@@ -486,6 +501,60 @@
 		line-height: 1.3;
 		margin: 0.35rem 0 1rem;
 		color: var(--text);
+	}
+	/* Insignia sit on a light plate: the artwork is drawn for a uniform, and
+	   dark-on-dark would hide the silver devices on officer ranks. */
+	.insignia {
+		margin: 0.6rem 0 0.2rem;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		min-height: 132px;
+		padding: 1rem 1.25rem;
+		/* A mid-dark plate, not a light one. Insignia are drawn for a uniform, and
+		   the silver officer devices — the Colonel's eagle worst of all — wash out
+		   to nothing against a pale background. */
+		background: radial-gradient(circle at 50% 45%, #6b7784 0%, #3d4650 100%);
+		border: 1px solid var(--rule-bright);
+		border-radius: var(--radius);
+	}
+	/* The OCP patches are photographed on their own camouflage backing, so a
+	   plate behind them would just be a second, competing background. */
+	.insignia.photo {
+		background: none;
+		padding: 0.55rem;
+	}
+	.insignia.photo img {
+		max-height: 148px;
+		max-width: 148px;
+		border-radius: 3px;
+		filter: none;
+	}
+	.insignia img {
+		max-height: 108px;
+		max-width: 78%;
+		width: auto;
+		height: auto;
+		display: block;
+		filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+	}
+	.learn.with-art dd {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+	}
+	.learn-art {
+		height: 34px;
+		width: auto;
+		flex: 0 0 auto;
+		background: #4a5560;
+		border-radius: 2px;
+		padding: 2px 4px;
+	}
+	.learn-art.photo {
+		background: none;
+		padding: 0;
+		border-radius: 2px;
 	}
 	.options {
 		list-style: none;

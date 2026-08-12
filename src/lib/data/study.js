@@ -12,6 +12,9 @@
  *   order  — put `answer` into sequence
  */
 
+import { insigniaFor } from './insignia.js';
+import { ocpInsigniaFor } from './insignia-ocp.js';
+
 export const SOURCES = {
 	GB: {
 		label: "TRADOC Pam 600-4, The Soldier's Green Book (26 AUG 25)",
@@ -21,7 +24,14 @@ export const SOURCES = {
 		label: 'TC 3-25.26, Map Reading and Land Navigation',
 		url: 'https://www.armywriter.com/board/references/TC3-25x26-Part1.pdf'
 	},
-	RIF: { label: 'TC 3-22.9, Rifle and Carbine', url: 'https://www.everydaymarksman.co/resources/us-army-tc-3-22-9/' }
+	RIF: { label: 'TC 3-22.9, Rifle and Carbine', url: 'https://www.everydaymarksman.co/resources/us-army-tc-3-22-9/' },
+	// The 2017 edition, because that is the one available on a host that is
+	// actually reachable. A newer edition exists; the wear rules quoted here are
+	// unchanged in it, but check the current edition before quoting anything else.
+	AR: {
+		label: 'AR 670-1, Wear and Appearance of Army Uniforms and Insignia (2017 ed.)',
+		url: 'https://commons.wikimedia.org/wiki/File:AR-670-1_-_Guide_to_the_Wear_and_Appearance_of_Army_Uniforms_and_Insignia_(May_25,_2017).pdf'
+	}
 };
 
 // ---------------------------------------------------------------- phonetic
@@ -61,6 +71,23 @@ function distractors(answer, pool, n) {
 	}
 	const all = [...picked, answer];
 	return all.sort((a, b) => ((seed + a.length) % 3) - ((seed + b.length) % 3) || a.localeCompare(b));
+}
+
+/**
+ * The `count` entries closest to `index`, walking outward. Used for the rank
+ * drills, where recognition by sight fails between neighbours — PFC against
+ * SPC, MSG against 1SG, SGM against CSM — and never between a Private and a
+ * Colonel. Drawing wrong answers from the whole list produces options that are
+ * eliminated without looking.
+ */
+function nearestNames(names, index, count) {
+	const picked = [];
+	for (let step = 1; picked.length < count && step < names.length; step++) {
+		for (const j of [index - step, index + step]) {
+			if (j >= 0 && j < names.length && picked.length < count) picked.push(names[j]);
+		}
+	}
+	return picked;
 }
 
 // ---------------------------------------------------------------- ranks
@@ -662,7 +689,117 @@ const AIT_BLOCK = {
 	]
 };
 
-export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK];
+// ---------------------------------------------------------- rank recognition
+
+/**
+ * Recognising a rank by sight is a different skill from knowing its pay grade,
+ * and it is the one that actually gets used — you salute what you see before
+ * you have time to recall a table.
+ */
+const INSIGNIA_BLOCK = (() => {
+	const withArt = RANKS.map(([title, abbr]) => ({ title, abbr, art: insigniaFor(abbr) })).filter(
+		(r) => r.art
+	);
+	const names = withArt.map((r) => `${r.title} (${r.abbr})`);
+
+	const items = withArt.map(({ title, abbr, art }, i) => ({
+		id: `ins-${abbr}`,
+		type: 'choice',
+		prompt: 'Which rank is this?',
+		image: art,
+		imageAlt: 'U.S. Army rank insignia',
+		answer: `${title} (${abbr})`,
+		options: distractors(`${title} (${abbr})`, nearestNames(names, i, 3), 4)
+	}));
+
+	items.push({
+		id: 'ins-pvt-none',
+		type: 'choice',
+		prompt: 'Which rank wears no insignia at all?',
+		answer: 'Private (PVT), E-1',
+		options: ['Private (PVT), E-1', 'Private (PV2), E-2', 'Private First Class (PFC), E-3', 'Specialist (SPC), E-4']
+	});
+
+	return {
+		key: 'insignia',
+		name: 'Rank recognition',
+		source: 'GB',
+		ref: '6-1',
+		blurb: 'Identify the rank by sight. This is the one you use every time you pass someone.',
+		learn: [
+			{ label: 'E-1', body: 'Private (PVT) wears no insignia.' },
+			...withArt.map(({ title, abbr }) => ({ label: abbr, body: title, image: insigniaFor(abbr) }))
+		],
+		note: 'Enlisted rank builds from chevrons on top and rockers underneath. Officers use bars, oak leaves, an eagle, then stars. Insignia artwork is public domain, from Wikimedia Commons.',
+		items
+	};
+})();
+
+/**
+ * The dress insignia are what you learn from; the OCP patches are what you
+ * actually see on a uniform every day. They are not the same picture, and the
+ * officer devices in particular change in a way that has to be taught.
+ */
+const SUBDUED_BLOCK = (() => {
+	const withArt = RANKS.filter(([, abbr]) => ocpInsigniaFor(abbr)).map(([title, abbr]) => ({
+		title,
+		abbr,
+		art: ocpInsigniaFor(abbr)
+	}));
+	const names = withArt.map((r) => `${r.title} (${r.abbr})`);
+
+	const items = withArt.map(({ title, abbr, art }, i) => ({
+		id: `ocp-${abbr}`,
+		type: 'choice',
+		prompt: 'Which rank is this, worn on OCP?',
+		image: art,
+		imageKind: 'photo',
+		imageAlt: 'U.S. Army subdued rank insignia on the OCP uniform',
+		answer: `${title} (${abbr})`,
+		options: distractors(`${title} (${abbr})`, nearestNames(names, i, 3), 4)
+	}));
+
+	items.push(
+		{
+			id: 'ocp-rule-gold',
+			type: 'choice',
+			prompt: 'On OCP, what does a gold dress device become?',
+			answer: 'Tan',
+			options: ['Tan', 'Black', 'Olive green', 'It stays gold']
+		},
+		{
+			id: 'ocp-rule-silver',
+			type: 'choice',
+			prompt: 'On OCP, what does a silver dress device become?',
+			answer: 'Black',
+			options: ['Black', 'Tan', 'Grey', 'It stays silver']
+		}
+	);
+
+	return {
+		key: 'subdued',
+		name: 'Subdued rank (OCP)',
+		source: 'AR',
+		ref: '19-6',
+		blurb: 'The same ranks as actually worn in the field, on fabric. Officer devices change colour.',
+		learn: [
+			{
+				label: 'RULE',
+				body: 'Gold becomes tan. Silver becomes black. The shape does not change.'
+			},
+			...withArt.map(({ title, abbr }) => ({
+				label: abbr,
+				body: title,
+				image: ocpInsigniaFor(abbr),
+				imageKind: 'photo'
+			}))
+		],
+		note: 'Every enlisted and commissioned rank is here. The warrant officers — WO1 and CW2 through CW5 — are not, and in an aviation unit they are the ones you will see most, because they fly the aircraft. Learn those from the full-colour block until subdued photographs turn up. Officer photographs are public domain, from the U.S. Department of Defense; enlisted photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
+		items
+	};
+})();
+
+export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, INSIGNIA_BLOCK, SUBDUED_BLOCK];
 
 export const ALL_ITEMS = BLOCKS.flatMap((b) =>
 	b.items.map((item) => ({ ...item, block: b.key, blockName: b.name, source: b.source }))
