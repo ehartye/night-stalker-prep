@@ -168,7 +168,7 @@ describe('subdued rank block', () => {
 
 	it('shows photographs rather than the dress artwork', () => {
 		const photos = block.items.filter((i) => i.image);
-		expect(photos).toHaveLength(24);
+		expect(photos).toHaveLength(25);
 		for (const item of photos) {
 			expect(item.imageKind, `${item.id} is not marked a photo`).toBe('photo');
 		}
@@ -194,15 +194,18 @@ describe('subdued rank block', () => {
 		}
 	});
 
-	it('does not show PVT, which wears no insignia at all', () => {
-		const shown = block.items.filter((i) => i.image).map((i) => i.answer);
-		expect(shown.some((n) => n.endsWith('(PVT)'))).toBe(false);
+	it('shows the blank E-1 patch, which is an answer rather than a gap', () => {
+		// On OCP an E-1 wears a blank rank patch. Recognising blank as PVT is the
+		// point, so it is drilled like any other card.
+		const pvt = block.items.find((i) => i.id === 'ocp-PVT');
+		expect(pvt?.image, 'PVT has no subdued artwork').toBeTruthy();
+		expect(pvt.answer).toContain('(PVT)');
 	});
 
-	it('covers every rank that wears a device, plus the candidate patch', () => {
+	it('covers every rank, plus the candidate patch', () => {
 		const shown = block.items.filter((i) => i.image).map((i) => i.answer);
 		const want = [
-			'PV2', 'PFC', 'SPC', 'CPL', 'SGT', 'SSG', 'SFC', 'MSG',
+			'PVT', 'PV2', 'PFC', 'SPC', 'CPL', 'SGT', 'SSG', 'SFC', 'MSG',
 			'1SG', 'SGM', 'CSM', 'SMA', 'WOC', 'WO1', 'CW2', 'CW3', 'CW4', 'CW5',
 			'2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL'
 		];

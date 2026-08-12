@@ -26,7 +26,10 @@
  * lettering rather than a device. It is included because it is what the people
  * training to fly are wearing.
  *
- * PVT (E-1) is absent because it wears no insignia at all, subdued or otherwise.
+ * PVT (E-1) is here as a blank patch. An E-1 still wears a rank patch on OCP;
+ * it simply has no device on it, so recognising blank as PVT is a real answer
+ * rather than a missing picture. The full-colour block teaches the same fact the
+ * other way round, by asking which rank wears no insignia.
  *
  * Provenance differs by tier and is worth keeping straight:
  *   - Officers: Wikimedia Commons, public domain works of the U.S. DoD.

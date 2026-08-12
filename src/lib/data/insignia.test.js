@@ -113,6 +113,7 @@ describe('subdued OCP artwork', () => {
 	// rather than something that drifts. `woc` is not a rank — it is the
 	// Warrant Officer Candidate patch, worn at school before appointment to WO1.
 	const expected = [
+		'pvt',
 		'woc',
 		'wo1',
 		'cw2',

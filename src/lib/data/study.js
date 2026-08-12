@@ -835,10 +835,18 @@ const SUBDUED_BLOCK = (() => {
 							},
 							{ label: abbr, body: title, image: ocpInsigniaFor(abbr), imageKind: 'photo' }
 						]
-					: [{ label: abbr, body: title, image: ocpInsigniaFor(abbr), imageKind: 'photo' }]
+					: [
+							{
+								label: abbr,
+								// A blank patch is not a missing picture; it is the answer.
+								body: abbr === 'PVT' ? `${title} — the patch is blank` : title,
+								image: ocpInsigniaFor(abbr),
+								imageKind: 'photo'
+							}
+						]
 			)
 		],
-		note: 'Every rank that wears a device is here, plus the Warrant Officer Candidate patch worn at school. Only PVT is absent, and only because it wears nothing. Officer photographs are public domain, from the U.S. Department of Defense; enlisted and warrant photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
+		note: 'Every rank is here, including the blank patch an E-1 wears and the Warrant Officer Candidate patch worn at school. Officer photographs are public domain, from the U.S. Department of Defense; enlisted and warrant photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
 		items
 	};
 })();
