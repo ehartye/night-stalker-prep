@@ -19,8 +19,9 @@
  * on a uniform she will be looking at.
  */
 
-// Vite resolves these to hashed, base-relative URLs at build time.
-const files = import.meta.glob('../../insignia/*.svg', {
+// Vite resolves these to hashed, base-relative URLs at build time. Mostly SVG;
+// the Warrant Officer Candidate device is only published as a raster.
+const files = import.meta.glob('../../insignia/*.{svg,png}', {
 	eager: true,
 	query: '?url',
 	import: 'default'
@@ -28,7 +29,10 @@ const files = import.meta.glob('../../insignia/*.svg', {
 
 /** abbreviation (lowercase) -> bundled URL */
 export const INSIGNIA = Object.fromEntries(
-	Object.entries(files).map(([path, url]) => [path.split('/').pop().replace('.svg', ''), url])
+	Object.entries(files).map(([path, url]) => [
+		path.split('/').pop().replace(/\.(svg|png)$/, ''),
+		url
+	])
 );
 
 /** The artwork for a rank, or null when none is bundled. */

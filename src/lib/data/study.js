@@ -50,7 +50,7 @@ function phoneticItems() {
 	return PHONETIC.map(([letter, word]) => ({
 		id: `ph-${letter}`,
 		type: 'choice',
-		prompt: `Phonetic alphabet — ${letter}`,
+		prompt: `Phonetic alphabet — what is the code word for ${letter}?`,
 		answer: word,
 		options: distractors(word, words, 4)
 	}));
@@ -101,39 +101,62 @@ const RANKS = [
 	['Sergeant', 'SGT', 'E-5', 'Team leader'],
 	['Staff Sergeant', 'SSG', 'E-6', 'Squad leader or section chief'],
 	['Sergeant First Class', 'SFC', 'E-7', 'Senior NCO in a platoon'],
-	['Master Sergeant', 'MSG', 'E-8', 'NCOIC at battalion and brigade'],
-	['First Sergeant', '1SG', 'E-8', 'Senior NCO in a company'],
-	['Sergeant Major', 'SGM', 'E-9', 'Senior NCO on a staff'],
-	['Command Sergeant Major', 'CSM', 'E-9', 'Senior NCO at battalion and higher headquarters'],
+	// MSG and SGM run staff sections; 1SG and CSM are the command team. Keeping
+	// that split clean matters, because the pairs are otherwise easy to blur:
+	// the E-8s differ by job, not grade, and so do the E-9s.
+	['Master Sergeant', 'MSG', 'E-8', 'Runs a staff section; an E-8 who is not a first sergeant'],
+	['First Sergeant', '1SG', 'E-8', "Senior NCO of a company — the commander's right hand"],
+	['Sergeant Major', 'SGM', 'E-9', 'Senior NCO of a staff section'],
+	[
+		'Command Sergeant Major',
+		'CSM',
+		'E-9',
+		'Senior enlisted advisor to the commander — battalion, brigade and above'
+	],
 	['Sergeant Major of the Army', 'SMA', 'E-9', 'Senior NCO in the Army; advisor to the Chief of Staff'],
-	['Warrant Officer 1', 'WO1', 'W-1', 'Company and battalion staffs'],
-	['Chief Warrant Officer 2', 'CW2', 'W-2', 'Company and battalion staffs'],
-	['Chief Warrant Officer 3', 'CW3', 'W-3', 'Company and higher staffs'],
-	['Chief Warrant Officer 4', 'CW4', 'W-4', 'Battalion and higher staffs'],
-	['Chief Warrant Officer 5', 'CW5', 'W-5', 'Brigade and higher staffs'],
+	// These five all read "technical expert on a staff" if described loosely, and
+	// two of them used to carry word-for-word identical descriptions — which made
+	// two cards with the same question and different right answers. They are
+	// separated here by what actually distinguishes them: how the authority is
+	// granted, then the level they work at.
+	['Warrant Officer 1', 'WO1', 'W-1', 'Entry-grade technical expert; holds a warrant, not a commission'],
+	['Chief Warrant Officer 2', 'CW2', 'W-2', 'The first commissioned warrant grade; company and battalion staffs'],
+	['Chief Warrant Officer 3', 'CW3', 'W-3', 'Advanced technical expert on company and higher staffs'],
+	['Chief Warrant Officer 4', 'CW4', 'W-4', 'Senior technical expert at battalion and higher'],
+	['Chief Warrant Officer 5', 'CW5', 'W-5', 'Master-level expert at brigade and higher; the top of the warrant track'],
 	['Second Lieutenant', '2LT', 'O-1', 'Platoon leader'],
 	['First Lieutenant', '1LT', 'O-2', 'Company executive officer'],
 	['Captain', 'CPT', 'O-3', 'Company commander; battalion staff officer'],
 	['Major', 'MAJ', 'O-4', 'Battalion executive officer; brigade staff officer'],
 	['Lieutenant Colonel', 'LTC', 'O-5', 'Battalion commander; division staff officer'],
-	['Colonel', 'COL', 'O-6', 'Brigade commander; division staff officer']
+	['Colonel', 'COL', 'O-6', 'Brigade commander; division staff officer'],
+	['Brigadier General', 'BG', 'O-7', 'One star. Deputy commander of a division'],
+	['Major General', 'MG', 'O-8', 'Two stars. Commands a division'],
+	['Lieutenant General', 'LTG', 'O-9', 'Three stars. Commands a corps — USASOC is a lieutenant general command'],
+	['General', 'GEN', 'O-10', 'Four stars. Commands an army, or serves as Chief of Staff of the Army'],
+	// No pay grade: General of the Army sits above O-10 as a special wartime
+	// grade rather than a rung on the normal table, so asking for one would be
+	// inventing an answer. It earns its place on the chart, not in that drill.
+	['General of the Army', 'GA', null, 'Five stars. A wartime rank; nobody has held it since 1950']
 ];
 
 function rankItems() {
-	const grades = [...new Set(RANKS.map((r) => r[2]))];
+	const grades = [...new Set(RANKS.map((r) => r[2]).filter(Boolean))];
 	const out = [];
 	for (const [title, abbr, grade, remark] of RANKS) {
-		out.push({
-			id: `rk-g-${abbr}`,
-			type: 'choice',
-			prompt: `Pay grade of ${title} (${abbr})`,
-			answer: grade,
-			options: distractors(grade, grades, 4)
-		});
+		if (grade) {
+			out.push({
+				id: `rk-g-${abbr}`,
+				type: 'choice',
+				prompt: `What is the pay grade of ${title} (${abbr})?`,
+				answer: grade,
+				options: distractors(grade, grades, 4)
+			});
+		}
 		out.push({
 			id: `rk-r-${abbr}`,
 			type: 'choice',
-			prompt: `Which rank: ${remark}`,
+			prompt: `Whose job is this: ${remark}`,
 			answer: `${title} (${abbr})`,
 			options: distractors(
 				`${title} (${abbr})`,
@@ -280,7 +303,9 @@ const CORE_BLOCKS = [
 			...ARMY_VALUES.map(([name, def]) => ({
 				id: `av-${name}`,
 				type: 'choice',
-				prompt: def,
+				// The bare definition is answerable from four options but tells a
+				// flashcard reader nothing about what is being asked.
+				prompt: `Which Army Value is this? "${def}"`,
 				answer: name,
 				options: distractors(name, ARMY_VALUES.map((v) => v[0]), 4)
 			})),
@@ -341,7 +366,7 @@ const CORE_BLOCKS = [
 			...CODE_OF_CONDUCT.map(([n, t]) => ({
 				id: `cc-${n}`,
 				type: 'choice',
-				prompt: `Which article: "${t.slice(0, 90)}…"`,
+				prompt: `Which article of the Code of Conduct is this? "${t.slice(0, 90)}…"`,
 				answer: `Article ${n}`,
 				options: CODE_OF_CONDUCT.map((c) => `Article ${c[0]}`)
 			})),
@@ -358,15 +383,6 @@ const CORE_BLOCKS = [
 				]
 			}
 		]
-	},
-	{
-		key: 'ranks',
-		name: 'Rank structure',
-		source: 'GB',
-		ref: '6-1',
-		blurb: 'Titles, pay grades, and what each one actually does. Never address someone by pay grade.',
-		learn: RANKS.map(([title, abbr, grade, remark]) => ({ label: `${abbr} · ${grade}`, body: `${title} — ${remark}` })),
-		items: rankItems()
 	},
 	{
 		key: 'terrain',
@@ -387,7 +403,7 @@ const CORE_BLOCKS = [
 				...all.map(([name, def]) => ({
 					id: `tf-d-${name}`,
 					type: 'choice',
-					prompt: def,
+					prompt: `Which terrain feature is this? "${def}"`,
 					answer: name,
 					options: distractors(name, names, 4)
 				})),
@@ -452,7 +468,7 @@ const CORE_BLOCKS = [
 			...CYCLE_OF_FUNCTION.slice(0, -1).map((phase, i) => ({
 				id: `cf-next-${i}`,
 				type: 'choice',
-				prompt: `Which phase follows ${phase}?`,
+				prompt: `In the rifle cycle of function, which phase follows ${phase}?`,
 				answer: CYCLE_OF_FUNCTION[i + 1],
 				options: distractors(CYCLE_OF_FUNCTION[i + 1], CYCLE_OF_FUNCTION, 4)
 			})),
@@ -477,7 +493,7 @@ const CORE_BLOCKS = [
 				tasks.slice(0, 3).map((task, i) => ({
 					id: `wt-${cat}-${i}`,
 					type: 'choice',
-					prompt: `Which category: "${task}"`,
+					prompt: `Which warrior task category does this belong to: "${task}"`,
 					answer: cat,
 					options: WTBD.map((w) => w[0])
 				}))
@@ -689,66 +705,77 @@ const AIT_BLOCK = {
 	]
 };
 
-// ---------------------------------------------------------- rank recognition
+// ------------------------------------------------------------------- ranks
 
 /**
- * Recognising a rank by sight is a different skill from knowing its pay grade,
- * and it is the one that actually gets used — you salute what you see before
- * you have time to recall a table.
+ * Everything about rank, under one roof: the table, the dress insignia, and the
+ * subdued patches worn on OCP.
+ *
+ * These were three separate blocks. They are one because they are one subject —
+ * a rank you can name, recognise on a dress uniform and recognise on a field
+ * uniform is one piece of knowledge, and splitting it three ways meant three
+ * progress bars for it and three places to look it up. Nothing was dropped in
+ * the merge; every item that existed still exists.
  */
-const INSIGNIA_BLOCK = (() => {
-	const withArt = RANKS.map(([title, abbr]) => ({ title, abbr, art: insigniaFor(abbr) })).filter(
+const RANK_BLOCK = (() => {
+	const items = [...rankItems()];
+
+	// --- recognition by sight, dress insignia -------------------------------
+	const dress = RANKS.map(([title, abbr]) => ({ title, abbr, art: insigniaFor(abbr) })).filter(
 		(r) => r.art
 	);
-	const names = withArt.map((r) => `${r.title} (${r.abbr})`);
-
-	const items = withArt.map(({ title, abbr, art }, i) => ({
+	const dressNames = dress.map((r) => `${r.title} (${r.abbr})`);
+	const dressItems = dress.map(({ title, abbr, art }, i) => ({
 		id: `ins-${abbr}`,
 		type: 'choice',
-		prompt: 'Which rank is this?',
+		prompt: 'Which rank is this, in full colour?',
 		image: art,
 		imageAlt: 'U.S. Army rank insignia',
 		answer: `${title} (${abbr})`,
-		options: distractors(`${title} (${abbr})`, nearestNames(names, i, 3), 4)
+		options: distractors(`${title} (${abbr})`, nearestNames(dressNames, i, 3), 4)
 	}));
+
+	// Candidate insignia slots in ahead of WO1 in both sets, so its neighbours
+	// really are its neighbours. Appending it instead would leave its distractors
+	// twenty ranks away.
+	const dressWocAt = dress.findIndex((r) => r.abbr === 'WO1');
+	if (dressWocAt >= 0 && insigniaFor('woc')) {
+		dressItems.splice(dressWocAt, 0, {
+			id: 'ins-woc',
+			type: 'choice',
+			prompt: 'Which rank is this, in full colour?',
+			image: insigniaFor('woc'),
+			imageAlt: 'U.S. Army Warrant Officer Candidate insignia',
+			answer: 'Warrant Officer Candidate (WOC)',
+			options: [
+				'Warrant Officer Candidate (WOC)',
+				'Warrant Officer 1 (WO1)',
+				'Chief Warrant Officer 2 (CW2)',
+				'Chief Warrant Officer 3 (CW3)'
+			]
+		});
+	}
+	items.push(...dressItems);
 
 	items.push({
 		id: 'ins-pvt-none',
 		type: 'choice',
 		prompt: 'Which rank wears no insignia at all?',
 		answer: 'Private (PVT), E-1',
-		options: ['Private (PVT), E-1', 'Private (PV2), E-2', 'Private First Class (PFC), E-3', 'Specialist (SPC), E-4']
+		options: [
+			'Private (PVT), E-1',
+			'Private (PV2), E-2',
+			'Private First Class (PFC), E-3',
+			'Specialist (SPC), E-4'
+		]
 	});
 
-	return {
-		key: 'insignia',
-		name: 'Rank recognition',
-		source: 'GB',
-		ref: '6-1',
-		blurb: 'Identify the rank by sight. This is the one you use every time you pass someone.',
-		learn: [
-			{ label: 'E-1', body: 'Private (PVT) wears no insignia.' },
-			...withArt.map(({ title, abbr }) => ({ label: abbr, body: title, image: insigniaFor(abbr) }))
-		],
-		note: 'Enlisted rank builds from chevrons on top and rockers underneath. Officers use bars, oak leaves, an eagle, then stars. Insignia artwork is public domain, from Wikimedia Commons.',
-		items
-	};
-})();
-
-/**
- * The dress insignia are what you learn from; the OCP patches are what you
- * actually see on a uniform every day. They are not the same picture, and the
- * officer devices in particular change in a way that has to be taught.
- */
-const SUBDUED_BLOCK = (() => {
-	const withArt = RANKS.filter(([, abbr]) => ocpInsigniaFor(abbr)).map(([title, abbr]) => ({
-		title,
-		abbr,
-		art: ocpInsigniaFor(abbr)
-	}));
-	const names = withArt.map((r) => `${r.title} (${r.abbr})`);
-
-	const items = withArt.map(({ title, abbr, art }, i) => ({
+	// --- recognition by sight, subdued OCP patches --------------------------
+	const ocp = RANKS.map(([title, abbr]) => ({ title, abbr, art: ocpInsigniaFor(abbr) })).filter(
+		(r) => r.art
+	);
+	const ocpNames = ocp.map((r) => `${r.title} (${r.abbr})`);
+	const ocpItems = ocp.map(({ title, abbr, art }, i) => ({
 		id: `ocp-${abbr}`,
 		type: 'choice',
 		prompt: 'Which rank is this, worn on OCP?',
@@ -756,7 +783,7 @@ const SUBDUED_BLOCK = (() => {
 		imageKind: 'photo',
 		imageAlt: 'U.S. Army subdued rank insignia on the OCP uniform',
 		answer: `${title} (${abbr})`,
-		options: distractors(`${title} (${abbr})`, nearestNames(names, i, 3), 4)
+		options: distractors(`${title} (${abbr})`, nearestNames(ocpNames, i, 3), 4)
 	}));
 
 	/**
@@ -766,7 +793,7 @@ const SUBDUED_BLOCK = (() => {
 	 * lettering rather than a device makes it unlike anything else on a uniform.
 	 * Slotted in ahead of WO1 so it sits where it belongs in the progression.
 	 */
-	const wocAt = withArt.findIndex((r) => r.abbr === 'WO1');
+	const wocAt = ocp.findIndex((r) => r.abbr === 'WO1');
 	const wocItem = {
 		id: 'ocp-woc',
 		type: 'choice',
@@ -782,14 +809,16 @@ const SUBDUED_BLOCK = (() => {
 			'Chief Warrant Officer 3 (CW3)'
 		]
 	};
-	if (wocAt >= 0 && wocItem.image) items.splice(wocAt, 0, wocItem);
+	if (wocAt >= 0 && wocItem.image) ocpItems.splice(wocAt, 0, wocItem);
+	items.push(...ocpItems);
 
 	items.push(
 		{
 			id: 'ocp-woc-means',
 			type: 'choice',
 			prompt: 'What does the W.O.C. patch mean?',
-			answer: 'Warrant Officer Candidate — worn at Warrant Officer Candidate School, before appointment to WO1',
+			answer:
+				'Warrant Officer Candidate — worn at Warrant Officer Candidate School, before appointment to WO1',
 			options: [
 				'Warrant Officer Candidate — worn at Warrant Officer Candidate School, before appointment to WO1',
 				'Warrant Officer Chief — the senior warrant officer in a unit',
@@ -800,58 +829,407 @@ const SUBDUED_BLOCK = (() => {
 		{
 			id: 'ocp-rule-gold',
 			type: 'choice',
-			prompt: 'On OCP, what does a gold dress device become?',
+			prompt: 'On the OCP uniform, what does a gold dress device become?',
 			answer: 'Tan',
 			options: ['Tan', 'Black', 'Olive green', 'It stays gold']
 		},
 		{
 			id: 'ocp-rule-silver',
 			type: 'choice',
-			prompt: 'On OCP, what does a silver dress device become?',
+			prompt: 'On the OCP uniform, what does a silver dress device become?',
 			answer: 'Black',
 			options: ['Black', 'Tan', 'Grey', 'It stays silver']
 		}
 	);
 
+	// --- reading material ---------------------------------------------------
+	const row = ([title, abbr, grade, remark]) => ({
+		label: grade ? `${abbr} · ${grade}` : abbr,
+		body: `${title} — ${remark}`,
+		images: [
+			{ src: insigniaFor(abbr), kind: 'art' },
+			{ src: ocpInsigniaFor(abbr), kind: 'photo' }
+		].filter((im) => im.src)
+	});
+
+	const learn = [
+		{
+			label: 'RULE',
+			body: 'Gold becomes tan on OCP. Silver becomes black. The shape never changes.'
+		},
+		...RANKS.flatMap((rank) =>
+			rank[1] === 'WO1' && (insigniaFor('woc') || ocpInsigniaFor('woc'))
+				? [
+						{
+							label: 'WOC',
+							body: 'Warrant Officer Candidate — at school, not yet appointed. Not a rank.',
+							images: [
+								{ src: insigniaFor('woc'), kind: 'art' },
+								{ src: ocpInsigniaFor('woc'), kind: 'photo' }
+							].filter((im) => im.src)
+						},
+						row(rank)
+					]
+				: [row(rank)]
+		)
+	];
+
 	return {
-		key: 'subdued',
-		name: 'Subdued rank (OCP)',
-		source: 'AR',
-		ref: '19-6',
-		blurb: 'The same ranks as actually worn in the field, on fabric. Officer devices change colour.',
-		learn: [
-			{
-				label: 'RULE',
-				body: 'Gold becomes tan. Silver becomes black. The shape does not change.'
-			},
-			...withArt.flatMap(({ title, abbr }) =>
-				abbr === 'WO1' && ocpInsigniaFor('woc')
-					? [
-							{
-								label: 'WOC',
-								body: 'Warrant Officer Candidate — at school, not yet appointed',
-								image: ocpInsigniaFor('woc'),
-								imageKind: 'photo'
-							},
-							{ label: abbr, body: title, image: ocpInsigniaFor(abbr), imageKind: 'photo' }
-						]
-					: [
-							{
-								label: abbr,
-								// A blank patch is not a missing picture; it is the answer.
-								body: abbr === 'PVT' ? `${title} — the patch is blank` : title,
-								image: ocpInsigniaFor(abbr),
-								imageKind: 'photo'
-							}
-						]
-			)
-		],
-		note: 'Every rank is here, including the blank patch an E-1 wears and the Warrant Officer Candidate patch worn at school. Officer photographs are public domain, from the U.S. Department of Defense; enlisted and warrant photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
+		key: 'ranks',
+		name: 'Ranks & insignia',
+		source: 'GB',
+		ref: '6-1',
+		blurb:
+			'Every rank: the title, the pay grade, the job, and what it looks like in full colour and on OCP.',
+		learn,
+		note: 'Enlisted rank builds from chevrons on top and rockers underneath, officers use bars, oak leaves, an eagle, then stars. Never address someone by pay grade. Full-colour artwork is public domain, from Wikimedia Commons; officer OCP photographs are public domain from the U.S. Department of Defense, and the enlisted and warrant OCP photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
 		items
 	};
 })();
 
-export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, INSIGNIA_BLOCK, SUBDUED_BLOCK];
+// ------------------------------------------------------- unit organisation
+
+/**
+ * Who commands what, and what the echelons are called. Rank means little until
+ * you know the size of the thing a rank commands — and the cavalry and
+ * artillery use different words for the same echelons, which is the part that
+ * catches people out.
+ *
+ * Sizes are the Army's own approximations and vary by branch and formation, so
+ * they are taught as ranges rather than as figures to be recited.
+ */
+const UNIT_BLOCK = (() => {
+	// name, size, who commands it, senior NCO, note
+	const ECHELONS = [
+		['Team', '4 soldiers', 'Sergeant (SGT)', null, 'The smallest element. Two teams make a squad.'],
+		['Squad', '8–10 soldiers', 'Staff Sergeant (SSG)', null, 'The basic tactical unit.'],
+		[
+			'Platoon',
+			'16–40 soldiers',
+			'Lieutenant (2LT or 1LT)',
+			'Sergeant First Class (SFC)',
+			'Three or four squads. The platoon sergeant runs it day to day.'
+		],
+		[
+			'Company',
+			'100–200 soldiers',
+			'Captain (CPT)',
+			'First Sergeant (1SG)',
+			'Three or four platoons. Called a battery in artillery and a troop in cavalry.'
+		],
+		[
+			'Battalion',
+			'300–1,000 soldiers',
+			'Lieutenant Colonel (LTC)',
+			'Command Sergeant Major (CSM)',
+			'Four to six companies. Called a squadron in cavalry.'
+		],
+		[
+			'Brigade',
+			'3,000–5,000 soldiers',
+			'Colonel (COL)',
+			'Command Sergeant Major (CSM)',
+			'Two to five battalions. Some are called regiments or groups — the 160th SOAR is a regiment.'
+		],
+		[
+			'Division',
+			'10,000–18,000 soldiers',
+			'Major General (MG)',
+			'Command Sergeant Major (CSM)',
+			'Three or more brigades.'
+		],
+		[
+			'Corps',
+			'20,000–45,000 soldiers',
+			'Lieutenant General (LTG)',
+			'Command Sergeant Major (CSM)',
+			'Two to five divisions.'
+		]
+	];
+
+	const names = ECHELONS.map((e) => e[0]);
+	const commanders = [...new Set(ECHELONS.map((e) => e[2]))];
+
+	const items = [
+		...ECHELONS.map(([name, size, cmd]) => ({
+			id: `un-cmd-${name}`,
+			type: 'choice',
+			prompt: `Which rank commands a ${name.toLowerCase()}?`,
+			answer: cmd,
+			options: distractors(cmd, commanders, 4)
+		})),
+		...ECHELONS.map(([name, size]) => ({
+			id: `un-size-${name}`,
+			type: 'choice',
+			prompt: `About how many soldiers are in a ${name.toLowerCase()}?`,
+			answer: size,
+			options: distractors(
+				size,
+				ECHELONS.map((e) => e[1]),
+				4
+			)
+		})),
+		{
+			id: 'un-order',
+			type: 'order',
+			prompt: 'Put the echelons in order, smallest first.',
+			answer: names
+		},
+		{
+			id: 'un-cav-company',
+			type: 'choice',
+			prompt: 'In a cavalry unit, what is a company called?',
+			answer: 'A troop',
+			options: ['A troop', 'A squadron', 'A battery', 'A section']
+		},
+		{
+			id: 'un-cav-battalion',
+			type: 'choice',
+			prompt: 'In a cavalry unit, what is a battalion called?',
+			answer: 'A squadron',
+			options: ['A squadron', 'A troop', 'A regiment', 'A battery']
+		},
+		{
+			id: 'un-arty-company',
+			type: 'choice',
+			prompt: 'In an artillery unit, what is a company called?',
+			answer: 'A battery',
+			options: ['A battery', 'A troop', 'A squadron', 'A section']
+		},
+		{
+			id: 'un-soar',
+			type: 'choice',
+			prompt: 'The 160th SOAR is organised as which kind of unit?',
+			answer: 'A regiment, of battalion-sized units',
+			options: [
+				'A regiment, of battalion-sized units',
+				'A division, of brigade-sized units',
+				'A company, of platoon-sized units',
+				'A corps, of division-sized units'
+			]
+		},
+		{
+			id: 'un-1sg-vs-csm',
+			type: 'choice',
+			prompt: 'A first sergeant is the senior NCO of what?',
+			answer: 'A company',
+			options: ['A company', 'A battalion', 'A brigade', 'A platoon']
+		},
+		{
+			id: 'un-csm-level',
+			type: 'choice',
+			prompt: 'A command sergeant major is the senior enlisted advisor at what level?',
+			answer: 'Battalion and above',
+			options: ['Battalion and above', 'Company and above', 'Platoon and above', 'Squad and above']
+		}
+	];
+
+	return {
+		key: 'units',
+		name: 'Unit organization',
+		source: 'GB',
+		// Chapter, not paragraph. The Green Book covers unit organisation, but the
+		// exact paragraph was not checked against the pamphlet, so it says so
+		// rather than citing a number that might be wrong.
+		ref: 'ch. 6 (UNVERIFIED)',
+		blurb: 'Squad to corps: how big, who commands it, and what the cavalry calls it instead.',
+		learn: ECHELONS.map(([name, size, cmd, nco, note]) => ({
+			label: name.toUpperCase(),
+			body: `${size} · commanded by ${cmd}${nco ? ` · senior NCO ${nco}` : ''} — ${note}`
+		})),
+		note: 'Sizes are approximate and vary by branch and formation; learn the order and the commander, not the exact headcount. Cavalry and artillery rename the middle echelons — troop and squadron for cavalry, battery for artillery — but the size and the commanding rank do not change.',
+		items
+	};
+})();
+
+// ------------------------------------------------- what the three tiers are
+
+/**
+ * The tier a rank belongs to explains more than the rank itself. It also
+ * contains the distinction most often got wrong — a Specialist and a Corporal
+ * are both E-4, but only one of them is an NCO.
+ */
+const TIER_BLOCK = (() => {
+	const items = [
+		{
+			id: 'ti-junior',
+			type: 'choice',
+			prompt: 'Which ranks are junior enlisted rather than NCOs?',
+			answer: 'PVT, PV2, PFC and SPC',
+			options: [
+				'PVT, PV2, PFC and SPC',
+				'PVT, PV2 and PFC only',
+				'PVT through CPL',
+				'PVT through SGT'
+			]
+		},
+		{
+			id: 'ti-spc-cpl',
+			type: 'choice',
+			prompt: 'Specialist and Corporal are both E-4. What is the difference?',
+			answer: 'A corporal is an NCO; a specialist is not',
+			options: [
+				'A corporal is an NCO; a specialist is not',
+				'A specialist outranks a corporal',
+				'A corporal is a warrant officer',
+				'There is no difference; the titles are interchangeable'
+			]
+		},
+		{
+			id: 'ti-nco-range',
+			type: 'choice',
+			prompt: 'Which ranks make up the noncommissioned officer corps?',
+			answer: 'Corporal through Sergeant Major of the Army',
+			options: [
+				'Corporal through Sergeant Major of the Army',
+				'Sergeant through Sergeant Major of the Army',
+				'Private First Class through Sergeant Major',
+				'Staff Sergeant through Command Sergeant Major'
+			]
+		},
+		{
+			id: 'ti-nco-role',
+			type: 'choice',
+			prompt: 'What are noncommissioned officers responsible for?',
+			answer: 'Training soldiers and executing the mission day to day',
+			options: [
+				'Training soldiers and executing the mission day to day',
+				'Signing orders and commanding units',
+				'Technical maintenance only',
+				'Administration and pay'
+			]
+		},
+		{
+			id: 'ti-warrant-what',
+			type: 'choice',
+			prompt: 'What is a warrant officer?',
+			answer: 'A technical specialist who stays in one field for a career',
+			options: [
+				'A technical specialist who stays in one field for a career',
+				'An NCO who has been promoted past sergeant major',
+				'An officer candidate who has not finished training',
+				'A civilian expert attached to a unit'
+			]
+		},
+		{
+			id: 'ti-warrant-wo1',
+			type: 'choice',
+			prompt: 'Where does a WO1 get their authority from?',
+			answer: 'A warrant from the Secretary of the Army',
+			options: [
+				'A warrant from the Secretary of the Army',
+				'A commission from the President',
+				'An enlistment contract',
+				'An appointment by their battalion commander'
+			]
+		},
+		{
+			id: 'ti-warrant-cw2',
+			type: 'choice',
+			prompt: 'What changes when a warrant officer is promoted to CW2?',
+			answer: 'They are commissioned by the President',
+			options: [
+				'They are commissioned by the President',
+				'They stop being a technical specialist',
+				'They transfer to the NCO corps',
+				'Nothing changes but the pay'
+			]
+		},
+		{
+			id: 'ti-warrant-fly',
+			type: 'choice',
+			prompt: 'In an Army aviation unit, who flies most of the aircraft?',
+			answer: 'Warrant officers',
+			options: ['Warrant officers', 'Noncommissioned officers', 'Junior enlisted', 'Generals']
+		},
+		{
+			id: 'ti-commission',
+			type: 'choice',
+			prompt: 'A commissioned officer holds a commission from whom?',
+			answer: 'The President, confirmed by the Senate',
+			options: [
+				'The President, confirmed by the Senate',
+				'The Secretary of the Army',
+				'Their commanding general',
+				'The Chief of Staff of the Army'
+			]
+		},
+		{
+			id: 'ti-commission-sources',
+			type: 'choice',
+			prompt: 'Which of these is NOT a route to a commission?',
+			answer: 'Promotion from sergeant major',
+			options: [
+				'Promotion from sergeant major',
+				'West Point',
+				'ROTC',
+				'Officer Candidate School'
+			]
+		},
+		{
+			id: 'ti-officer-role',
+			type: 'choice',
+			prompt: 'What are commissioned officers responsible for?',
+			answer: 'Commanding units and being accountable for everything the unit does',
+			options: [
+				'Commanding units and being accountable for everything the unit does',
+				'Training soldiers in individual tasks',
+				'Maintaining aircraft and equipment',
+				'Running the motor pool'
+			]
+		},
+		{
+			id: 'ti-salute',
+			type: 'choice',
+			prompt: 'Which tiers of rank are saluted?',
+			answer: 'Warrant officers and commissioned officers',
+			options: [
+				'Warrant officers and commissioned officers',
+				'Commissioned officers only',
+				'Everyone senior to you',
+				'Noncommissioned officers and above'
+			]
+		}
+	];
+
+	return {
+		key: 'tiers',
+		name: 'Enlisted, warrant, officer',
+		source: 'GB',
+		ref: 'ch. 6 (UNVERIFIED)',
+		blurb: 'What each tier is for, and where their authority actually comes from.',
+		learn: [
+			{
+				label: 'JUNIOR ENLISTED',
+				body: 'PVT, PV2, PFC, SPC (E-1 to E-4). They do the work of the Army. They are not NCOs and do not have NCO authority.'
+			},
+			{
+				label: 'NCO',
+				body: 'CPL through SMA (E-4 to E-9). The backbone: they train soldiers and execute the mission. A corporal and a specialist are both E-4, but only the corporal is an NCO — that is the whole point of the rank.'
+			},
+			{
+				label: 'WARRANT',
+				body: 'WO1 through CW5. Technical specialists who stay in one field for a career rather than moving between jobs. In an aviation unit they are the pilots.'
+			},
+			{
+				label: 'WARRANT — AUTHORITY',
+				body: 'A WO1 holds a warrant from the Secretary of the Army. On promotion to CW2 they are commissioned by the President, the same as any other commissioned officer.'
+			},
+			{
+				label: 'COMMISSIONED',
+				body: '2LT through GEN. They hold a commission from the President, confirmed by the Senate, and are accountable for everything their unit does or fails to do. Commissions come through West Point, ROTC, Officer Candidate School, or direct commission for professions such as medicine and law.'
+			},
+			{
+				label: 'SALUTING',
+				body: 'Warrant officers and commissioned officers are saluted. NCOs are not.'
+			}
+		],
+		note: 'The distinction that matters most day to day is corporal against specialist: the same pay grade, but the corporal carries NCO authority. The one that matters most for the 160th is the warrant officer track, because that is who flies the aircraft.',
+		items
+	};
+})();
+
+export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK];
 
 export const ALL_ITEMS = BLOCKS.flatMap((b) =>
 	b.items.map((item) => ({ ...item, block: b.key, blockName: b.name, source: b.source }))
