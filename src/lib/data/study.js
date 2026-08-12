@@ -759,7 +759,44 @@ const SUBDUED_BLOCK = (() => {
 		options: distractors(`${title} (${abbr})`, nearestNames(names, i, 3), 4)
 	}));
 
+	/**
+	 * Warrant Officer Candidate is not a rank, so it is not in RANKS — it is what
+	 * is worn at Warrant Officer Candidate School, before appointment to WO1.
+	 * It belongs here anyway: it is the patch on the people training to fly, and
+	 * lettering rather than a device makes it unlike anything else on a uniform.
+	 * Slotted in ahead of WO1 so it sits where it belongs in the progression.
+	 */
+	const wocAt = withArt.findIndex((r) => r.abbr === 'WO1');
+	const wocItem = {
+		id: 'ocp-woc',
+		type: 'choice',
+		prompt: 'Which rank is this, worn on OCP?',
+		image: ocpInsigniaFor('woc'),
+		imageKind: 'photo',
+		imageAlt: 'U.S. Army Warrant Officer Candidate insignia on the OCP uniform',
+		answer: 'Warrant Officer Candidate (WOC)',
+		options: [
+			'Warrant Officer Candidate (WOC)',
+			'Warrant Officer 1 (WO1)',
+			'Chief Warrant Officer 2 (CW2)',
+			'Chief Warrant Officer 3 (CW3)'
+		]
+	};
+	if (wocAt >= 0 && wocItem.image) items.splice(wocAt, 0, wocItem);
+
 	items.push(
+		{
+			id: 'ocp-woc-means',
+			type: 'choice',
+			prompt: 'What does the W.O.C. patch mean?',
+			answer: 'Warrant Officer Candidate — worn at Warrant Officer Candidate School, before appointment to WO1',
+			options: [
+				'Warrant Officer Candidate — worn at Warrant Officer Candidate School, before appointment to WO1',
+				'Warrant Officer Chief — the senior warrant officer in a unit',
+				'Warrant Officer Corps — worn by every warrant officer',
+				'Warrant Officer Commissioned — a warrant officer holding a commission'
+			]
+		},
 		{
 			id: 'ocp-rule-gold',
 			type: 'choice',
@@ -787,14 +824,21 @@ const SUBDUED_BLOCK = (() => {
 				label: 'RULE',
 				body: 'Gold becomes tan. Silver becomes black. The shape does not change.'
 			},
-			...withArt.map(({ title, abbr }) => ({
-				label: abbr,
-				body: title,
-				image: ocpInsigniaFor(abbr),
-				imageKind: 'photo'
-			}))
+			...withArt.flatMap(({ title, abbr }) =>
+				abbr === 'WO1' && ocpInsigniaFor('woc')
+					? [
+							{
+								label: 'WOC',
+								body: 'Warrant Officer Candidate — at school, not yet appointed',
+								image: ocpInsigniaFor('woc'),
+								imageKind: 'photo'
+							},
+							{ label: abbr, body: title, image: ocpInsigniaFor(abbr), imageKind: 'photo' }
+						]
+					: [{ label: abbr, body: title, image: ocpInsigniaFor(abbr), imageKind: 'photo' }]
+			)
 		],
-		note: 'Every enlisted and commissioned rank is here. The warrant officers — WO1 and CW2 through CW5 — are not, and in an aviation unit they are the ones you will see most, because they fly the aircraft. Learn those from the full-colour block until subdued photographs turn up. Officer photographs are public domain, from the U.S. Department of Defense; enlisted photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
+		note: 'Every rank that wears a device is here, plus the Warrant Officer Candidate patch worn at school. Only PVT is absent, and only because it wears nothing. Officer photographs are public domain, from the U.S. Department of Defense; enlisted and warrant photographs are reproduced from product images, though the insignia designs themselves are U.S. Army works.',
 		items
 	};
 })();

@@ -15,21 +15,27 @@
  * different cue than the one learned from the dress insignia. Enlisted chevrons
  * carry their rank in shape and change far less.
  *
- * The five warrant officer ranks — WO1 and CW2 through CW5 — have no subdued
- * artwork here. That is the gap worth closing: warrant officers fly the aircraft
- * in an aviation unit, so they are the ranks seen most often on a 160th flight
- * line. Their subdued devices are also the hardest to tell apart, being small
- * silver-and-black bars that differ only in the number and arrangement of
- * squares.
+ * The warrant ranks matter most here. In an aviation unit they fly the aircraft,
+ * so they are the ranks seen most often on a 160th flight line, and their
+ * subdued devices are the hardest to tell apart: the same tan bar differing only
+ * in how many black squares sit on it — one, two, three, four, then a single
+ * unbroken line for CW5. No colour cue separates them at all.
+ *
+ * `woc` is not a rank. It is the Warrant Officer Candidate patch, worn at
+ * Warrant Officer Candidate School before appointment to WO1, and it is
+ * lettering rather than a device. It is included because it is what the people
+ * training to fly are wearing.
  *
  * PVT (E-1) is absent because it wears no insignia at all, subdued or otherwise.
  *
  * Provenance differs by tier and is worth keeping straight:
  *   - Officers: Wikimedia Commons, public domain works of the U.S. DoD.
- *   - Enlisted: sliced from a supplied contact sheet of the patches, with SPC
- *     supplied separately. The insignia designs are U.S. Army works and not
- *     copyrightable, but the photographs themselves are a third party's. The
- *     block note in [study.js] states this where a reader can actually see it.
+ *   - Enlisted and warrant: sliced from a supplied contact sheet of the patches,
+ *     with SPC, SMA, the warrants and WOC supplied separately. The insignia
+ *     designs are U.S. Army works and not copyrightable, but the photographs
+ *     themselves are a third party's, so they need replacing before any wider
+ *     release. The block note in [study.js] states this where a reader can
+ *     actually see it.
  *
  * SPC is inset on a white ground rather than bled to the edge, because its
  * source photograph is cropped inside the patch while the contact-sheet ones

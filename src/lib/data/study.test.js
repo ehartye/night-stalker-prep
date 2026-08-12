@@ -168,7 +168,7 @@ describe('subdued rank block', () => {
 
 	it('shows photographs rather than the dress artwork', () => {
 		const photos = block.items.filter((i) => i.image);
-		expect(photos).toHaveLength(18);
+		expect(photos).toHaveLength(24);
 		for (const item of photos) {
 			expect(item.imageKind, `${item.id} is not marked a photo`).toBe('photo');
 		}
@@ -194,22 +194,17 @@ describe('subdued rank block', () => {
 		}
 	});
 
-	it('does not claim artwork it does not have', () => {
+	it('does not show PVT, which wears no insignia at all', () => {
 		const shown = block.items.filter((i) => i.image).map((i) => i.answer);
-		// PVT wears nothing; the warrant ranks have no subdued photograph yet.
-		for (const absent of ['PVT', 'WO1', 'CW2', 'CW3', 'CW4', 'CW5']) {
-			expect(
-				shown.some((n) => n.endsWith(`(${absent})`)),
-				`${absent} is shown but has no artwork`
-			).toBe(false);
-		}
+		expect(shown.some((n) => n.endsWith('(PVT)'))).toBe(false);
 	});
 
-	it('covers every enlisted and commissioned rank', () => {
+	it('covers every rank that wears a device, plus the candidate patch', () => {
 		const shown = block.items.filter((i) => i.image).map((i) => i.answer);
 		const want = [
 			'PV2', 'PFC', 'SPC', 'CPL', 'SGT', 'SSG', 'SFC', 'MSG',
-			'1SG', 'SGM', 'CSM', 'SMA', '2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL'
+			'1SG', 'SGM', 'CSM', 'SMA', 'WOC', 'WO1', 'CW2', 'CW3', 'CW4', 'CW5',
+			'2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL'
 		];
 		for (const abbr of want) {
 			expect(
@@ -217,5 +212,12 @@ describe('subdued rank block', () => {
 				`${abbr} has no subdued artwork`
 			).toBe(true);
 		}
+	});
+
+	it('places the candidate patch next to the warrant ranks it precedes', () => {
+		// Its distractors are WO1 and the chiefs, so it has to sit beside them or
+		// the adjacency rule below would flag it.
+		const order = block.items.filter((i) => i.image).map((i) => i.answer);
+		expect(order.indexOf('Warrant Officer 1 (WO1)') - order.indexOf('Warrant Officer Candidate (WOC)')).toBe(1);
 	});
 });

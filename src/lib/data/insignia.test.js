@@ -109,10 +109,16 @@ const ocpDir = join(here, '../../insignia-ocp');
 const ocpFiles = existsSync(ocpDir) ? readdirSync(ocpDir).filter((f) => f.endsWith('.jpg')) : [];
 
 describe('subdued OCP artwork', () => {
-	// The warrant ranks are knowingly absent — no subdued photograph of any of
-	// them was available. Listing the set explicitly means adding or losing one
-	// is a deliberate act rather than something that drifts.
+	// Listing the set explicitly means adding or losing one is a deliberate act
+	// rather than something that drifts. `woc` is not a rank — it is the
+	// Warrant Officer Candidate patch, worn at school before appointment to WO1.
 	const expected = [
+		'woc',
+		'wo1',
+		'cw2',
+		'cw3',
+		'cw4',
+		'cw5',
 		'pv2',
 		'pfc',
 		'spc',
