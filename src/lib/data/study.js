@@ -14,6 +14,7 @@
 
 import { insigniaFor } from './insignia.js';
 import { ocpInsigniaFor } from './insignia-ocp.js';
+import { patchFor } from './patches.js';
 
 export const SOURCES = {
 	GB: {
@@ -1229,7 +1230,182 @@ const TIER_BLOCK = (() => {
 	};
 })();
 
-export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK];
+// ------------------------------------------------- unit patches and posts
+
+/**
+ * The patch on the left shoulder says which formation a soldier belongs to, and
+ * every formation lives somewhere. Learning the pair together is the point:
+ * "82nd Airborne" and "Fort Bragg" are one fact, not two.
+ *
+ * Active component only. The Guard and Reserve would triple the list without
+ * making it more useful to someone about to be stationed at Fort Campbell.
+ *
+ * Post names are the ones in use after the 2025 restorations — Fort Bragg, not
+ * Fort Liberty; Fort Hood, not Fort Cavazos. Anything written before mid-2025
+ * will disagree, which is exactly why they are worth learning from a current
+ * source rather than an old chart.
+ */
+const PATCH_BLOCK = (() => {
+	// key, unit, post, nickname or note
+	const SHORT = {
+		'1id': '1 ID',
+		'2id': '2 ID',
+		'3id': '3 ID',
+		'4id': '4 ID',
+		'7id': '7 ID',
+		'10mtn': '10 MTN',
+		'25id': '25 ID',
+		'1ad': '1 AD',
+		'1cd': '1 CAV',
+		'11abn': '11 ABN',
+		'82abn': '82 ABN',
+		'101abn': '101 ABN',
+		usasoc: 'USASOC',
+		arsoac: 'ARSOAC',
+		'160soar': '160 SOAR'
+	};
+
+	const UNITS = [
+		['1id', '1st Infantry Division', 'Fort Riley, Kansas', 'The Big Red One — the oldest division in the Army'],
+		['2id', '2nd Infantry Division', 'Camp Humphreys, South Korea', 'Indianhead — the only division forward-stationed in Korea'],
+		['3id', '3rd Infantry Division', 'Fort Stewart, Georgia', 'Rock of the Marne'],
+		['4id', '4th Infantry Division', 'Fort Carson, Colorado', 'Ivy Division — the four ivy leaves are a pun on IV'],
+		['7id', '7th Infantry Division', 'Joint Base Lewis-McChord, Washington', 'Bayonet — the red hourglass'],
+		['10mtn', '10th Mountain Division', 'Fort Drum, New York', 'Climb to Glory — crossed bayonets under a MOUNTAIN tab'],
+		['25id', '25th Infantry Division', 'Schofield Barracks, Hawaii', 'Tropic Lightning — a lightning bolt on a taro leaf'],
+		['1ad', '1st Armored Division', 'Fort Bliss, Texas', 'Old Ironsides'],
+		['1cd', '1st Cavalry Division', 'Fort Hood, Texas', 'The First Team — the largest patch in the Army'],
+		[
+			'11abn',
+			'11th Airborne Division',
+			'Alaska — JBER and Fort Wainwright',
+			'Arctic Angels — reactivated in 2022 for cold-weather warfare'
+		],
+		['82abn', '82nd Airborne Division', 'Fort Bragg, North Carolina', 'All American — the double A'],
+		[
+			'101abn',
+			'101st Airborne Division (Air Assault)',
+			'Fort Campbell, Kentucky',
+			'Screaming Eagles — air assault, and the 160th’s home post'
+		]
+	];
+
+	// The three that matter most for this pipeline, kept separate because they
+	// are commands and a regiment rather than divisions.
+	const SOF = [
+		[
+			'usasoc',
+			'U.S. Army Special Operations Command (USASOC)',
+			'Fort Bragg, North Carolina',
+			'The arrowhead and dagger. Soldiers in the 160th wear this patch.'
+		],
+		[
+			'arsoac',
+			'U.S. Army Special Operations Aviation Command (ARSOAC)',
+			'Fort Bragg, North Carolina',
+			'The command the 160th belongs to.'
+		],
+		[
+			'160soar',
+			'160th Special Operations Aviation Regiment (SOAR)',
+			'Fort Campbell, Kentucky',
+			'The Night Stalkers. This is the regimental crest, not a shoulder patch.'
+		]
+	];
+
+	const ALL = [...UNITS, ...SOF].filter(([key]) => patchFor(key));
+	const unitNames = ALL.map((u) => u[1]);
+	const posts = [...new Set(ALL.map((u) => u[2]))];
+
+	const items = [
+		...ALL.map(([key, unit]) => ({
+			id: `pt-${key}`,
+			type: 'choice',
+			prompt: 'Which unit wears this?',
+			image: patchFor(key),
+			imageKind: 'patch',
+			imageAlt: 'U.S. Army unit insignia',
+			answer: unit,
+			options: distractors(unit, unitNames, 4)
+		})),
+		...ALL.map(([key, unit, post]) => ({
+			id: `pt-post-${key}`,
+			type: 'choice',
+			prompt: `Where is the ${unit} stationed?`,
+			answer: post,
+			options: distractors(post, posts, 4)
+		})),
+		{
+			id: 'pt-campbell',
+			type: 'choice',
+			prompt: 'Which division shares Fort Campbell with the 160th SOAR?',
+			answer: '101st Airborne Division (Air Assault)',
+			options: [
+				'101st Airborne Division (Air Assault)',
+				'82nd Airborne Division',
+				'10th Mountain Division',
+				'11th Airborne Division'
+			]
+		},
+		{
+			id: 'pt-160-patch',
+			type: 'choice',
+			prompt: 'Which shoulder patch does a soldier in the 160th SOAR wear?',
+			answer: 'The USASOC patch',
+			options: [
+				'The USASOC patch',
+				'A 160th SOAR patch',
+				'The 101st Airborne patch',
+				'No patch at all'
+			]
+		},
+		{
+			id: 'pt-side',
+			type: 'choice',
+			prompt: 'Which shoulder carries the patch of the unit you are currently assigned to?',
+			answer: 'The left',
+			options: ['The left', 'The right', 'Either', 'Both']
+		},
+		{
+			id: 'pt-combat-patch',
+			type: 'choice',
+			prompt: 'What does a patch worn on the RIGHT shoulder mean?',
+			answer: 'It is a combat patch — a unit you deployed to a combat zone with',
+			options: [
+				'It is a combat patch — a unit you deployed to a combat zone with',
+				'It is the unit you are assigned to now',
+				'It is the unit you did Basic Training with',
+				'It marks a promotion'
+			]
+		},
+		{
+			id: 'pt-renamed',
+			type: 'choice',
+			prompt: 'Fort Bragg was briefly renamed to what, before the 2025 restoration?',
+			answer: 'Fort Liberty',
+			options: ['Fort Liberty', 'Fort Cavazos', 'Fort Novosel', 'Fort Moore']
+		}
+	];
+
+	return {
+		key: 'patches',
+		name: 'Unit patches & posts',
+		source: 'GB',
+		ref: 'ch. 6 (UNVERIFIED)',
+		blurb: 'Active duty divisions by sight, and the post each one calls home.',
+		// Short designations in the label column: the full names are long enough
+		// to squeeze the body into a sliver on a phone.
+		learn: ALL.map(([key, unit, post, note]) => ({
+			label: SHORT[key] ?? key.toUpperCase(),
+			body: `${unit} — ${post}. ${note}`,
+			images: [{ src: patchFor(key), kind: 'patch' }]
+		})),
+		note: 'Active component only. Post names are the ones restored in 2025 — Fort Bragg rather than Fort Liberty, Fort Hood rather than Fort Cavazos — so anything printed between 2023 and 2025 will disagree. The 160th has no shoulder patch of its own: its soldiers wear the USASOC patch, and the pegasus shown here is the regimental crest. All artwork is public domain, from Wikimedia Commons.',
+		items
+	};
+})();
+
+export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK, PATCH_BLOCK];
 
 export const ALL_ITEMS = BLOCKS.flatMap((b) =>
 	b.items.map((item) => ({ ...item, block: b.key, blockName: b.name, source: b.source }))

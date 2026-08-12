@@ -227,7 +227,11 @@
 			<div class="panel-body">
 				<span class="eyebrow">{current.blockName}</span>
 				{#if current.image}
-					<figure class="insignia" class:photo={current.imageKind === 'photo'}>
+					<figure
+						class="insignia"
+						class:photo={current.imageKind === 'photo'}
+						class:patch={current.imageKind === 'patch'}
+					>
 						<img src={current.image} alt={current.imageAlt ?? ''} />
 					</figure>
 				{/if}
@@ -519,6 +523,17 @@
 		border: 1px solid var(--rule-bright);
 		border-radius: var(--radius);
 	}
+	/* Unit patches want the opposite of the rank plate. Rank devices are metal
+	   and vanish on a pale ground; unit patches are full-colour with a border,
+	   and the dark ones — 2nd Infantry's black shield, the blue special
+	   operations ones — lose their edges against slate. */
+	.insignia.patch {
+		background: radial-gradient(circle at 50% 45%, #eef1f4 0%, #ccd4db 100%);
+	}
+	.insignia.patch img {
+		max-height: 132px;
+		filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
+	}
 	/* The OCP patches are photographed on their own camouflage backing, so a
 	   plate behind them would just be a second, competing background. */
 	.insignia.photo {
@@ -562,6 +577,10 @@
 		background: none;
 		padding: 0;
 		border-radius: 2px;
+	}
+	.learn-art.patch {
+		background: #dfe5ea;
+		height: 38px;
 	}
 	.options {
 		list-style: none;
