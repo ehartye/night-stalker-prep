@@ -16,6 +16,7 @@ import { insigniaFor } from './insignia.js';
 import { ocpInsigniaFor } from './insignia-ocp.js';
 import { patchFor } from './patches.js';
 import { M4_PARTS, PART_HIERARCHY, VARIANTS } from './weapon.js';
+import { BASIC_EQUIPMENT, equipmentImage } from './equipment.js';
 
 export const SOURCES = {
 	GB: {
@@ -1510,7 +1511,171 @@ const PATCH_BLOCK = (() => {
 	};
 })();
 
-export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK, PATCH_BLOCK];
+// -------------------------------------------------- basic equipment by sight
+
+/**
+ * Recognising the Army's common weapons, vehicles and aircraft.
+ *
+ * Wrong answers are drawn from the same class — a rifle is never offered as the
+ * answer to a picture of a tank. Across classes the question is trivial and
+ * teaches nothing; within a class it is a real one, because a Bradley and a
+ * Stryker at a distance are the same silhouette to an untrained eye.
+ */
+const EQUIPMENT_BLOCK = (() => {
+	const withArt = BASIC_EQUIPMENT.filter((e) => equipmentImage(e.key));
+	const namesByKind = {};
+	for (const item of withArt) {
+		(namesByKind[item.kind] ??= []).push(item.name);
+	}
+
+	const items = [
+		...withArt.map((eq) => ({
+			id: `eq-${eq.key}`,
+			type: 'choice',
+			prompt: 'What is this?',
+			image: equipmentImage(eq.key),
+			imageKind: 'patch',
+			imageAlt: `U.S. Army equipment: ${eq.role.toLowerCase()}`,
+			answer: eq.name,
+			options: distractors(eq.name, namesByKind[eq.kind], 4)
+		})),
+		...withArt.map((eq) => ({
+			id: `eq-role-${eq.key}`,
+			type: 'choice',
+			prompt: `What is the ${eq.name} for?`,
+			answer: eq.role,
+			options: distractors(
+				eq.role,
+				withArt.map((e) => e.role),
+				4
+			)
+		})),
+		{
+			id: 'eq-saw',
+			type: 'choice',
+			prompt: 'Which weapon is the squad automatic weapon?',
+			answer: 'M249 (SAW)',
+			options: ['M249 (SAW)', 'M240B', 'M2 (Ma Deuce)', 'M320']
+		},
+		{
+			id: 'eq-m9',
+			type: 'choice',
+			prompt: 'Which weapon replaced the M9 Beretta as the Army’s sidearm?',
+			answer: 'M17',
+			options: ['M17', 'M4', 'M320', 'M249 (SAW)']
+		},
+		{
+			id: 'eq-556',
+			type: 'choice',
+			prompt: 'Which two weapons here fire 5.56 mm?',
+			answer: 'The M4 and the M249',
+			options: [
+				'The M4 and the M249',
+				'The M4 and the M240B',
+				'The M249 and the M240B',
+				'The M240B and the M2'
+			]
+		},
+		{
+			id: 'eq-762',
+			type: 'choice',
+			prompt: 'What calibre is the M240B?',
+			answer: '7.62 mm',
+			options: ['7.62 mm', '5.56 mm', '.50 calibre', '40 mm']
+		},
+		{
+			id: 'eq-50cal',
+			type: 'choice',
+			prompt: 'Which weapon is the .50 calibre heavy machine gun?',
+			answer: 'M2 (Ma Deuce)',
+			options: ['M2 (Ma Deuce)', 'M240B', 'M249 (SAW)', 'AT4']
+		},
+		{
+			id: 'eq-at4-reuse',
+			type: 'choice',
+			prompt: 'What happens to an AT4 launcher after it is fired?',
+			answer: 'It is discarded — the launcher is single-shot',
+			options: [
+				'It is discarded — the launcher is single-shot',
+				'It is reloaded from a magazine',
+				'It is returned to the armourer for reloading',
+				'It is belt-fed and keeps firing'
+			]
+		},
+		{
+			id: 'eq-tank-vs-ifv',
+			type: 'choice',
+			prompt: 'What carries dismounting infantry — an M1 Abrams or an M2 Bradley?',
+			answer: 'The Bradley — a tank carries no passengers',
+			options: [
+				'The Bradley — a tank carries no passengers',
+				'The Abrams — that is what the rear hatch is for',
+				'Both carry a squad',
+				'Neither carries anyone but its crew'
+			]
+		},
+		{
+			id: 'eq-stryker-wheels',
+			type: 'choice',
+			prompt: 'What distinguishes a Stryker from a Bradley at a glance?',
+			answer: 'The Stryker has eight wheels; the Bradley is tracked',
+			options: [
+				'The Stryker has eight wheels; the Bradley is tracked',
+				'The Stryker is tracked; the Bradley has wheels',
+				'The Stryker has two turrets',
+				'They are the same vehicle with different names'
+			]
+		},
+		{
+			id: 'eq-chinook-rotors',
+			type: 'choice',
+			prompt: 'Which Army helicopter has no tail rotor, and why?',
+			answer: 'The CH-47 — its two main rotors turn opposite ways',
+			options: [
+				'The CH-47 — its two main rotors turn opposite ways',
+				'The UH-60 — its tail is a stabiliser only',
+				'The AH-64 — its tail rotor is inside the fin',
+				'They all have tail rotors'
+			]
+		},
+		{
+			id: 'eq-abrams-crew',
+			type: 'choice',
+			prompt: 'How many crew does an M1 Abrams have?',
+			answer: 'Four — commander, gunner, loader, driver',
+			options: [
+				'Four — commander, gunner, loader, driver',
+				'Three — commander, gunner, driver',
+				'Two — commander and driver',
+				'Five — with a dedicated radio operator'
+			]
+		},
+		{
+			id: 'eq-hmmwv-replace',
+			type: 'choice',
+			prompt: 'Which vehicle is replacing the HMMWV in its light tactical role?',
+			answer: 'The JLTV',
+			options: ['The JLTV', 'The Stryker', 'The FMTV', 'The Bradley']
+		}
+	];
+
+	return {
+		key: 'equipment',
+		name: 'Equipment — the basics',
+		source: 'GB',
+		ref: 'ch. 4 (UNVERIFIED)',
+		blurb: 'The weapons, vehicles and aircraft you will see, and what each one is for.',
+		learn: withArt.map((eq) => ({
+			label: eq.name,
+			body: `${eq.role} — ${eq.fact}`,
+			images: [{ src: equipmentImage(eq.key), kind: 'patch' }]
+		})),
+		note: 'Wrong answers come from the same class, so a picture of a tank never offers a rifle as an option — across classes the question answers itself. Calibres, roles and what replaced what are the durable facts; ranges, weights and crew loads vary by variant and by year, so they are left out rather than taught approximately. Photographs are public domain or CC0 works of the U.S. federal government.',
+		items
+	};
+})();
+
+export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK, PATCH_BLOCK, EQUIPMENT_BLOCK];
 
 export const ALL_ITEMS = BLOCKS.flatMap((b) =>
 	b.items.map((item) => ({ ...item, block: b.key, blockName: b.name, source: b.source }))
