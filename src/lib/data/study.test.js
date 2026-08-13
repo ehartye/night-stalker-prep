@@ -11,6 +11,7 @@ import {
 	normalize
 } from './study.js';
 import { M4_PARTS } from './weapon.js';
+import { BASIC_EQUIPMENT, equipmentImage } from './equipment.js';
 
 describe('content fidelity to the manuals', () => {
 	it('holds the three general orders as printed in TRADOC Pam 600-4', () => {
@@ -359,5 +360,47 @@ describe('the M4 / M16 block', () => {
 		expect(text).not.toContain('cam pin');
 		expect(text).not.toContain('firing pin retaining');
 		expect(block.note.toLowerCase()).toContain('tm 9-1005-319-10');
+	});
+});
+
+describe('basic equipment recognition', () => {
+	const block = BLOCKS.find((b) => b.key === 'equipment');
+	const sight = block.items.filter((i) => i.image);
+
+	it('shows every piece of equipment that has a photograph', () => {
+		expect(sight.length).toBe(BASIC_EQUIPMENT.filter((e) => equipmentImage(e.key)).length);
+		expect(sight.length).toBeGreaterThan(12);
+	});
+
+	it('never offers a different class of thing as a wrong answer', () => {
+		// A rifle offered against a photo of a tank answers itself.
+		const kindOf = new Map(BASIC_EQUIPMENT.map((e) => [e.name, e.kind]));
+		for (const item of sight) {
+			const answerKind = kindOf.get(item.answer);
+			for (const option of item.options) {
+				expect(kindOf.get(option), `${item.id} mixes classes: ${option}`).toBe(answerKind);
+			}
+		}
+	});
+
+	it('labels every photograph for a screen reader', () => {
+		for (const item of sight) {
+			expect(item.imageAlt, `${item.id} has no alt text`).toBeTruthy();
+		}
+	});
+
+	it('covers weapons, vehicles and aircraft', () => {
+		const kinds = new Set(BASIC_EQUIPMENT.filter((e) => equipmentImage(e.key)).map((e) => e.kind));
+		expect([...kinds].sort()).toEqual(['aircraft', 'vehicle', 'weapon']);
+	});
+
+	it('pairs every photograph with a question about what it is for', () => {
+		for (const item of sight) {
+			const key = item.id.replace('eq-', '');
+			expect(
+				block.items.find((i) => i.id === `eq-role-${key}`),
+				`${item.answer} has no role question`
+			).toBeDefined();
+		}
 	});
 });
