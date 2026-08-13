@@ -10,6 +10,7 @@ import {
 	similarity,
 	normalize
 } from './study.js';
+import { M4_PARTS } from './weapon.js';
 
 describe('content fidelity to the manuals', () => {
 	it('holds the three general orders as printed in TRADOC Pam 600-4', () => {
@@ -308,5 +309,55 @@ describe('unit patches and posts', () => {
 		for (const item of sight) {
 			expect(item.imageAlt, `${item.id} has no alt text`).toBeTruthy();
 		}
+	});
+});
+
+describe('the M4 / M16 block', () => {
+	const block = BLOCKS.find((b) => b.key === 'rifle');
+
+	it('teaches the parts as well as the cycle of function', () => {
+		expect(block.items.some((i) => i.id.startsWith('wp-')), 'no parts items').toBe(true);
+		expect(block.items.some((i) => i.id.startsWith('cf-')), 'lost the cycle items').toBe(true);
+	});
+
+	it('carries an explorable diagram', () => {
+		expect(block.explorer).toBe('weapon');
+	});
+
+	it('places every hotspot inside the image', () => {
+		for (const part of M4_PARTS) {
+			const [x, y] = part.at;
+			expect(x, `${part.key} x is off the image`).toBeGreaterThanOrEqual(0);
+			expect(x, `${part.key} x is off the image`).toBeLessThanOrEqual(100);
+			expect(y, `${part.key} y is off the image`).toBeGreaterThanOrEqual(0);
+			expect(y, `${part.key} y is off the image`).toBeLessThanOrEqual(100);
+		}
+	});
+
+	it('does not stack two hotspots on top of each other', () => {
+		// Overlapping markers would be unclickable, and the reader could not tell
+		// which one they hit.
+		for (let i = 0; i < M4_PARTS.length; i++) {
+			for (let j = i + 1; j < M4_PARTS.length; j++) {
+				const a = M4_PARTS[i], b = M4_PARTS[j];
+				const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+				expect(d, `${a.key} and ${b.key} overlap`).toBeGreaterThan(4.5);
+			}
+		}
+	});
+
+	it('assigns every part to a receiver', () => {
+		for (const part of M4_PARTS) {
+			expect(['upper', 'lower'], `${part.key} has no receiver`).toContain(part.group);
+		}
+	});
+
+	it('does not claim to teach what the manual does not cover', () => {
+		// TC 3-22.9 defers the bolt carrier group internals and field stripping to
+		// TM 9-1005-319-10, so neither should appear as a drilled fact.
+		const text = JSON.stringify(block.items).toLowerCase();
+		expect(text).not.toContain('cam pin');
+		expect(text).not.toContain('firing pin retaining');
+		expect(block.note.toLowerCase()).toContain('tm 9-1005-319-10');
 	});
 });

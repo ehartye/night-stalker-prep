@@ -1,6 +1,7 @@
 <script>
 	/** The academic primer: reference content plus progressive drilling. */
 	import { BLOCKS, ALL_ITEMS, SOURCES, similarity, normalize } from '../data/study.js';
+	import WeaponDiagram from './WeaponDiagram.svelte';
 	import {
 		buildSession,
 		recordAnswer,
@@ -196,6 +197,10 @@
 				</header>
 				<div class="panel-body">
 					<p class="blurb muted">{block.blurb}</p>
+					{#if block.explorer === 'weapon'}
+						<WeaponDiagram />
+						<hr class="rule" />
+					{/if}
 					<dl class="learn" class:with-art={block.learn.some((r) => r.images?.length)}>
 						{#each block.learn as row}
 							<dt class="readout">{row.label}</dt>

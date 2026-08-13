@@ -15,6 +15,7 @@
 import { insigniaFor } from './insignia.js';
 import { ocpInsigniaFor } from './insignia-ocp.js';
 import { patchFor } from './patches.js';
+import { M4_PARTS, PART_HIERARCHY, VARIANTS } from './weapon.js';
 
 export const SOURCES = {
 	GB: {
@@ -453,13 +454,117 @@ const CORE_BLOCKS = [
 	},
 	{
 		key: 'rifle',
-		name: 'Rifle — cycle of function',
+		name: 'M4 / M16 — parts and function',
 		source: 'RIF',
-		ref: '2-8 to 2-10',
-		blurb: 'Eight phases, in order. Four of them are where malfunctions happen.',
-		learn: CYCLE_OF_FUNCTION.map((p, i) => ({ label: `${i + 1}.`, body: p })),
-		note: 'The M4/M16 uses a direct impingement gas operating system. Malfunctions cluster in feeding, firing, extracting, and ejecting — which is why the order is worth knowing cold.',
+		ref: '2-2 to 2-10',
+		blurb: 'The two receivers, what hangs off each, and the eight phases of the cycle.',
+		// The diagram is the reading material for this block: tap a part on the
+		// weapon and read what the manual says it does.
+		explorer: 'weapon',
+		learn: [
+			...PART_HIERARCHY.map(([term, def]) => ({ label: term.toUpperCase(), body: def })),
+			{
+				label: 'MAJOR',
+				body: 'Each weapon consists of two major components: the upper receiver and the lower receiver.'
+			},
+			...VARIANTS.map(([model, selector, stock, barrel]) => ({
+				label: model,
+				body: `${selector} · ${stock} stock · ${barrel} barrel`
+			})),
+			...CYCLE_OF_FUNCTION.map((p, i) => ({ label: `${i + 1}.`, body: p }))
+		],
+		note: 'The M4/M16 uses a direct impingement gas operating system. Malfunctions cluster in feeding, firing, extracting, and ejecting — which is why the order is worth knowing cold. TC 3-22.9 stops at the receivers: for the bolt carrier group’s internal parts and the field-stripping sequence it points to TM 9-1005-319-10, so those are not taught here rather than being guessed at.',
 		items: [
+			...M4_PARTS.map((part) => ({
+				id: `wp-${part.key}`,
+				type: 'choice',
+				prompt: `Which part of the M4 is this: "${part.body.split('.')[0]}."`,
+				answer: part.name,
+				options: distractors(
+					part.name,
+					M4_PARTS.map((p) => p.name),
+					4
+				)
+			})),
+			// Four options rather than a straight upper-or-lower coin flip. The two
+			// extra choices are real assemblies from the same chapter, so they are
+			// plausible rather than filler.
+			...M4_PARTS.filter((p) => p.group && p.key !== 'upper' && p.key !== 'lower').map((part) => ({
+				id: `wp-grp-${part.key}`,
+				type: 'choice',
+				prompt: `The ${part.name.toLowerCase()} belongs to which of these?`,
+				answer: part.group === 'upper' ? 'Upper receiver' : 'Lower receiver',
+				options: ['Upper receiver', 'Lower receiver', 'Barrel assembly', 'Buttstock assembly']
+			})),
+			{
+				id: 'wp-major',
+				type: 'choice',
+				prompt: 'How many major components does the weapon consist of, and what are they?',
+				answer: 'Two — the upper receiver and the lower receiver',
+				options: [
+					'Two — the upper receiver and the lower receiver',
+					'Three — upper receiver, lower receiver and barrel',
+					'Four — receiver, barrel, stock and magazine',
+					'One — the receiver assembly'
+				]
+			},
+			{
+				id: 'wp-hierarchy',
+				type: 'choice',
+				prompt: 'In TC 3-22.9, what is the smallest of component, assembly, subassembly and part?',
+				answer: 'Part',
+				options: ['Part', 'Subassembly', 'Assembly', 'Component']
+			},
+			{
+				id: 'wp-m4-stock',
+				type: 'choice',
+				prompt: 'How many positions does the M4 collapsible buttstock have?',
+				answer: 'Four — closed, ½ open, ¾ open, fully open',
+				options: [
+					'Four — closed, ½ open, ¾ open, fully open',
+					'Three — closed, half, fully open',
+					'Two — closed and open',
+					'Six'
+				]
+			},
+			{
+				id: 'wp-m4-barrel',
+				type: 'choice',
+				prompt: 'What is the barrel length of the M4 and M4A1?',
+				answer: '14.5 inches',
+				options: ['14.5 inches', '20 inches', '16 inches', '18 inches']
+			},
+			{
+				id: 'wp-m16-barrel',
+				type: 'choice',
+				prompt: 'What is the barrel length of the M16-series rifle?',
+				answer: '20 inches',
+				options: ['20 inches', '14.5 inches', '16 inches', '24 inches']
+			},
+			{
+				id: 'wp-m4a1-selector',
+				type: 'choice',
+				prompt: 'Which selector positions does the M4A1 have, and how does it differ from the M4?',
+				answer: 'SAFE / SEMI / AUTO — the M4 has BURST instead of AUTO',
+				options: [
+					'SAFE / SEMI / AUTO — the M4 has BURST instead of AUTO',
+					'SAFE / SEMI / BURST — the M4 has AUTO instead of BURST',
+					'SAFE / SEMI only — the M4 adds BURST',
+					'They are identical'
+				]
+			},
+			{
+				id: 'wp-chrome',
+				type: 'choice',
+				prompt: 'Why are the bore and chamber of the barrel chrome-plated?',
+				answer: 'To reduce wear and fouling over the life of the weapon',
+				options: [
+					'To reduce wear and fouling over the life of the weapon',
+					'To reduce weight',
+					'To reduce the weapon’s heat signature',
+					'To make the weapon easier to paint'
+				]
+			},
 			{
 				id: 'cf-order',
 				type: 'order',
