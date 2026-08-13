@@ -16,7 +16,7 @@ import { insigniaFor } from './insignia.js';
 import { ocpInsigniaFor } from './insignia-ocp.js';
 import { patchFor } from './patches.js';
 import { M4_PARTS, PART_HIERARCHY, VARIANTS } from './weapon.js';
-import { BASIC_EQUIPMENT, equipmentImage } from './equipment.js';
+import { BASIC_EQUIPMENT, equipmentImage, soarImage } from './equipment.js';
 
 export const SOURCES = {
 	GB: {
@@ -27,6 +27,9 @@ export const SOURCES = {
 		label: 'TC 3-25.26, Map Reading and Land Navigation',
 		url: 'https://www.armywriter.com/board/references/TC3-25x26-Part1.pdf'
 	},
+	// Public MOS description and open reporting rather than a technical manual;
+	// the block says so where a reader can see it.
+	MOS: { label: 'MOS 15G description and open reporting on the 160th', url: 'https://www.goarmy.com/careers-and-jobs/browse-career-and-job-categories/transportation-and-aviation/aircraft-structural-repairer.html' },
 	RIF: { label: 'TC 3-22.9, Rifle and Carbine', url: 'https://www.everydaymarksman.co/resources/us-army-tc-3-22-9/' },
 	// The 2017 edition, because that is the one available on a host that is
 	// actually reachable. A newer edition exists; the wear rules quoted here are
@@ -1675,7 +1678,270 @@ const EQUIPMENT_BLOCK = (() => {
 	};
 })();
 
-export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK, PATCH_BLOCK, EQUIPMENT_BLOCK];
+// ------------------------------------- the 160th's aircraft, and 15G's trade
+
+/**
+ * The advanced half of equipment recognition: the airframes Ashlyn would
+ * actually work on, and the vocabulary of the job she would do to them.
+ *
+ * Two things worth keeping straight, because they are the whole point of the
+ * block. First, an MH- airframe is not the aircraft it came from — the 160th
+ * flies modified variants, and the modifications are why the regiment exists.
+ * Second, a 15G repairs structures, so the words that matter are structural:
+ * stringers, longerons, bulkheads, skin.
+ */
+const SOAR_BLOCK = (() => {
+	const AIRCRAFT = [
+		{
+			key: 'mh6',
+			name: 'MH-6M Little Bird',
+			base: 'MD 530F',
+			role: 'Light assault',
+			fact: 'Carries operators on external benches either side of the fuselage rather than inside. Small enough to land where nothing else can.'
+		},
+		{
+			key: 'ah6',
+			name: 'AH-6M Little Bird',
+			base: 'MD 530F',
+			role: 'Light attack',
+			fact: 'The armed Little Bird. Same airframe as the MH-6M with weapons in place of the benches.'
+		},
+		{
+			key: 'mh60m',
+			name: 'MH-60M Black Hawk',
+			base: 'UH-60',
+			role: 'Assault',
+			fact: 'The regiment’s workhorse. A UH-60 airframe with special operations avionics, refuelling probe and terrain-following radar.'
+		},
+		{
+			key: 'dap',
+			name: 'MH-60M DAP',
+			base: 'UH-60',
+			role: 'Gunship and escort',
+			fact: 'Direct Action Penetrator — an armed MH-60 that escorts the assault aircraft rather than carrying troops.'
+		},
+		{
+			key: 'mh47g',
+			name: 'MH-47G Chinook',
+			base: 'CH-47',
+			role: 'Heavy-lift assault',
+			fact: 'Tandem rotor, long range, air-refuellable. The aircraft for a long infiltration with a lot of people.'
+		}
+	];
+
+	const withArt = AIRCRAFT.filter((a) => soarImage(a.key));
+	const names = withArt.map((a) => a.name);
+	const bases = [...new Set(AIRCRAFT.map((a) => a.base))];
+
+	// 15G structural vocabulary — the parts of an airframe a structural repairer
+	// actually repairs and replaces.
+	const STRUCTURE = [
+		['Skin', 'The outer surface of the aircraft. What you see, and the first thing damaged.'],
+		['Stringer', 'A lengthwise stiffener running along the fuselage, supporting the skin.'],
+		['Longeron', 'A heavier lengthwise member carrying much of the fuselage’s bending load.'],
+		['Bulkhead', 'A crosswise structural wall giving the fuselage its shape and dividing it into sections.'],
+		['Beam', 'A load-carrying structural member.']
+	];
+
+	const items = [
+		...withArt.map((a) => ({
+			id: `so-${a.key}`,
+			type: 'choice',
+			prompt: 'Which 160th aircraft is this?',
+			image: soarImage(a.key),
+			imageKind: 'patch',
+			imageAlt: `160th SOAR aircraft: ${a.role.toLowerCase()}`,
+			answer: a.name,
+			options: distractors(a.name, names, 4)
+		})),
+		...AIRCRAFT.map((a) => ({
+			id: `so-role-${a.key}`,
+			type: 'choice',
+			prompt: `What is the ${a.name} for?`,
+			answer: a.role,
+			options: distractors(
+				a.role,
+				AIRCRAFT.map((x) => x.role),
+				4
+			)
+		})),
+		...AIRCRAFT.filter((a) => a.key !== 'ah6' && a.key !== 'dap').map((a) => ({
+			id: `so-base-${a.key}`,
+			type: 'choice',
+			prompt: `Which airframe is the ${a.name} built from?`,
+			answer: a.base,
+			options: distractors(a.base, bases, 4)
+		})),
+		{
+			id: 'so-dap-means',
+			type: 'choice',
+			prompt: 'What does DAP stand for?',
+			answer: 'Direct Action Penetrator',
+			options: [
+				'Direct Action Penetrator',
+				'Deployable Assault Platform',
+				'Defensive Aerial Package',
+				'Direct Attack Protection'
+			]
+		},
+		{
+			id: 'so-mh6-benches',
+			type: 'choice',
+			prompt: 'Where do operators ride on an MH-6M?',
+			answer: 'On external benches either side of the fuselage',
+			options: [
+				'On external benches either side of the fuselage',
+				'Inside the cabin, seated',
+				'In a sling load beneath the aircraft',
+				'In a pod on the tail boom'
+			]
+		},
+		{
+			id: 'so-mh47-rotors',
+			type: 'choice',
+			prompt: 'Which 160th aircraft has tandem rotors?',
+			answer: 'MH-47G Chinook',
+			options: ['MH-47G Chinook', 'MH-60M Black Hawk', 'MH-6M Little Bird', 'MH-60M DAP']
+		},
+		{
+			id: 'so-hq',
+			type: 'choice',
+			prompt: 'Where is the 160th SOAR headquartered?',
+			answer: 'Fort Campbell, Kentucky',
+			options: [
+				'Fort Campbell, Kentucky',
+				'Fort Bragg, North Carolina',
+				'Hunter Army Airfield, Georgia',
+				'Joint Base Lewis-McChord, Washington'
+			]
+		},
+
+		// --- 15G, the trade itself -----------------------------------------
+		...STRUCTURE.map(([term, def]) => ({
+			id: `so-str-${term}`,
+			type: 'choice',
+			prompt: `Which airframe structural member is this? "${def}"`,
+			answer: term,
+			options: distractors(
+				term,
+				STRUCTURE.map((s) => s[0]),
+				4
+			)
+		})),
+		{
+			id: 'so-15g-what',
+			type: 'choice',
+			prompt: 'What does a 15G Aircraft Structural Repairer maintain?',
+			answer: 'Aircraft structures — skin, frames and the airframe itself',
+			options: [
+				'Aircraft structures — skin, frames and the airframe itself',
+				'Engines and drivetrain',
+				'Avionics and electrical systems',
+				'Weapons and ammunition systems'
+			]
+		},
+		{
+			id: 'so-15g-composite',
+			type: 'choice',
+			prompt: 'Which materials does a 15G repair besides sheet metal?',
+			answer: 'Composites — fibreglass and carbon fibre',
+			options: [
+				'Composites — fibreglass and carbon fibre',
+				'Ceramics and glass',
+				'Hardwood and plywood',
+				'Rubber and canvas only'
+			]
+		},
+		{
+			id: 'so-15g-forming',
+			type: 'choice',
+			prompt: 'Which metal-forming techniques does a structural repairer use to shape a part?',
+			answer: 'Stretching and shrinking',
+			options: [
+				'Stretching and shrinking',
+				'Casting and forging',
+				'Welding and brazing only',
+				'Injection moulding'
+			]
+		},
+		{
+			id: 'so-15g-corrosion',
+			type: 'choice',
+			prompt: 'Besides repair, what treatment does a 15G apply to aircraft metals?',
+			answer: 'Corrosion control, with primers and paints',
+			options: [
+				'Corrosion control, with primers and paints',
+				'Heat shielding tiles',
+				'Radar-absorbent coating',
+				'Anti-icing fluid'
+			]
+		},
+		{
+			id: 'so-avum',
+			type: 'choice',
+			prompt: 'What does AVUM stand for in Army aviation maintenance?',
+			answer: 'Aviation Unit Maintenance',
+			options: [
+				'Aviation Unit Maintenance',
+				'Aviation Universal Maintenance',
+				'Airframe Vibration and Usage Monitoring',
+				'Aviation Upgrade Modification'
+			]
+		},
+		{
+			id: 'so-avim',
+			type: 'choice',
+			prompt: 'Which maintenance level sits between unit level and depot?',
+			answer: 'AVIM — Aviation Intermediate Maintenance',
+			options: [
+				'AVIM — Aviation Intermediate Maintenance',
+				'AVUM — Aviation Unit Maintenance',
+				'PMCS',
+				'There is no level between them'
+			]
+		}
+	];
+
+	return {
+		key: 'soar',
+		name: '160th aircraft & the 15G trade',
+		source: 'MOS',
+		ref: '15G · 160th SOAR',
+		blurb: 'The airframes the regiment flies, and the vocabulary of the job you would do to them.',
+		learn: [
+			...withArt.map((a) => ({
+				label: a.name.replace(' Little Bird', '').replace(' Black Hawk', '').replace(' Chinook', ''),
+				body: `${a.role} · built from the ${a.base} — ${a.fact}`,
+				images: [{ src: soarImage(a.key), kind: 'patch' }]
+			})),
+			{
+				label: 'FLEET',
+				body: 'Roughly 50 Little Birds, 70 MH-47G and 70 MH-60M across the regiment. Treat the numbers as approximate — they are reported by secondary sources, not by the Army.'
+			},
+			{
+				label: 'BASING',
+				body: 'Regimental headquarters and two battalions at Fort Campbell, one at Hunter Army Airfield in Georgia, one at Joint Base Lewis-McChord in Washington.'
+			},
+			...STRUCTURE.map(([term, def]) => ({ label: term.toUpperCase(), body: def })),
+			{
+				label: 'AVUM',
+				body: 'Aviation Unit Maintenance — done by the unit that flies the aircraft.'
+			},
+			{
+				label: 'AVIM',
+				body: 'Aviation Intermediate Maintenance — heavier work than a flying unit can do, lighter than depot.'
+			},
+			{
+				label: 'DEPOT',
+				body: 'The deepest level: rebuilds and overhauls, away from the operational unit.'
+			}
+		],
+		note: 'An MH- airframe is not the aircraft it came from — the modifications are why the regiment exists, which is also why a structural repairer there is working on something rarer than a stock Black Hawk. Fleet numbers come from secondary reporting rather than the Army, so they are given as approximations and not drilled. The 15G duty descriptions are from the public MOS description rather than a technical manual; the structural vocabulary is standard airframe terminology.',
+		items
+	};
+})();
+
+export const BLOCKS = [...CORE_BLOCKS, AIT_BLOCK, TIER_BLOCK, RANK_BLOCK, UNIT_BLOCK, PATCH_BLOCK, EQUIPMENT_BLOCK, SOAR_BLOCK];
 
 export const ALL_ITEMS = BLOCKS.flatMap((b) =>
 	b.items.map((item) => ({ ...item, block: b.key, blockName: b.name, source: b.source }))
