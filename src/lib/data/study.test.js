@@ -404,3 +404,49 @@ describe('basic equipment recognition', () => {
 		}
 	});
 });
+
+describe('the 160th aircraft and 15G block', () => {
+	const block = BLOCKS.find((b) => b.key === 'soar');
+	const sight = block.items.filter((i) => i.image);
+
+	it('shows the regiment’s airframes', () => {
+		const shown = sight.map((i) => i.answer).join(' | ');
+		for (const a of ['MH-6M', 'AH-6M', 'MH-60M Black Hawk', 'MH-60M DAP', 'MH-47G']) {
+			expect(shown, `${a} is missing`).toContain(a);
+		}
+	});
+
+	it('teaches which airframe each variant is built from', () => {
+		const base = block.items.find((i) => i.id === 'so-base-mh60m');
+		expect(base.answer).toBe('UH-60');
+		expect(block.items.find((i) => i.id === 'so-base-mh47g').answer).toBe('CH-47');
+	});
+
+	it('covers the structural vocabulary a 15G actually uses', () => {
+		const text = JSON.stringify(block.items);
+		for (const term of ['Stringer', 'Longeron', 'Bulkhead', 'Skin']) {
+			expect(text, `${term} is missing`).toContain(term);
+		}
+	});
+
+	it('covers the maintenance levels', () => {
+		expect(block.items.find((i) => i.id === 'so-avum').answer).toContain('Aviation Unit Maintenance');
+		expect(block.items.find((i) => i.id === 'so-avim').answer).toContain('Intermediate');
+	});
+
+	it('does not drill the fleet numbers, which are only secondary reporting', () => {
+		// They belong in the reading material with a caveat, not as a fact to be
+		// marked right or wrong.
+		const text = JSON.stringify(block.items);
+		expect(text).not.toMatch(/\b51\b|\b69\b|\b72\b/);
+		expect(block.learn.some((r) => /approximate/i.test(r.body))).toBe(true);
+	});
+
+	it('offers only aircraft as wrong answers to an aircraft photograph', () => {
+		for (const item of sight) {
+			for (const option of item.options) {
+				expect(option, `${item.id} offers a non-aircraft: ${option}`).toMatch(/MH-|AH-/);
+			}
+		}
+	});
+});

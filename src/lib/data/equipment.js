@@ -148,3 +148,20 @@ export const KIND_LABEL = {
 	vehicle: 'A ground vehicle',
 	aircraft: 'An aircraft'
 };
+
+/**
+ * 160th SOAR aircraft. Same licensing story: public domain federal works.
+ */
+const soarFiles = import.meta.glob('../../soar/*.jpg', {
+	eager: true,
+	query: '?url',
+	import: 'default'
+});
+
+export const SOAR_IMAGES = Object.fromEntries(
+	Object.entries(soarFiles).map(([path, url]) => [path.split('/').pop().replace('.jpg', ''), url])
+);
+
+export function soarImage(key) {
+	return SOAR_IMAGES[String(key).toLowerCase()] ?? null;
+}
