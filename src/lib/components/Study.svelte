@@ -210,7 +210,13 @@
 									     subdued patch. Showing them side by side is the point. -->
 									<span class="learn-arts">
 										{#each row.images as im (im.src)}
-											<img class="learn-art" class:photo={im.kind === 'photo'} src={im.src} alt="" />
+											<img
+												class="learn-art"
+												class:photo={im.kind === 'photo'}
+												class:patch={im.kind === 'patch'}
+												src={im.src}
+												alt=""
+											/>
 										{/each}
 									</span>
 								{/if}
@@ -651,10 +657,15 @@
 		padding: 0;
 		border-radius: 2px;
 	}
+	/* Equipment and unit photographs, not rank devices. A 38px thumbnail of a
+	   helicopter is a grey smudge; these are photographs you are meant to study. */
 	.learn-art.patch {
 		background: #dfe5ea;
-		height: 38px;
+		height: 72px;
+		padding: 3px;
+		border-radius: 3px;
 	}
+
 	.options {
 		list-style: none;
 		margin: 0 0 1rem;
@@ -821,6 +832,45 @@
 		.learn {
 			grid-template-columns: minmax(3.5rem, auto) 1fr;
 			gap: 0.3rem 0.7rem;
+		}
+	}
+
+	/* Must come after the 720px block above: on a phone both queries match, and
+	   that one puts the reading list back into two columns.
+
+	   At this width the row was trying to hold a label, a picture and a paragraph
+	   side by side, which left all three too narrow — the photograph worst of all.
+	   Stack them: label, then the picture at a size worth looking at, then the
+	   text. */
+	@media (max-width: 560px) {
+		.learn {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
+		.learn dt {
+			padding-top: 0.85rem;
+		}
+		.learn dt:first-of-type {
+			padding-top: 0;
+		}
+		.learn.with-art dd {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.45rem;
+			padding-bottom: 0.35rem;
+		}
+		.learn-arts {
+			width: 100%;
+		}
+		.learn-art.patch {
+			height: auto;
+			width: 100%;
+			max-width: 340px;
+		}
+		/* Rank devices stay small — two sit side by side per row, and they are
+		   artwork rather than photographs. */
+		.learn-art:not(.patch) {
+			height: 46px;
 		}
 	}
 </style>
