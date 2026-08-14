@@ -567,8 +567,13 @@
 	.insignia.patch {
 		background: radial-gradient(circle at 50% 45%, #eef1f4 0%, #ccd4db 100%);
 	}
+	/* Photographs, not devices. These caps were inherited from the rank insignia,
+	   which are small artwork that reads fine at 130px; a 720px photograph of a
+	   weapon shrunk to the same box is unidentifiable, which is the whole task.
+	   Sized against the viewport so a phone gives them real estate. */
 	.insignia.patch img {
-		max-height: 132px;
+		max-height: min(36vh, 300px);
+		max-width: 100%;
 		filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
 	}
 	/* The OCP patches are photographed on their own camouflage backing, so a
@@ -578,18 +583,49 @@
 		padding: 0.55rem;
 	}
 	.insignia.photo img {
-		max-height: 148px;
-		max-width: 148px;
+		max-height: min(30vh, 230px);
+		max-width: min(30vh, 230px);
 		border-radius: 3px;
 		filter: none;
 	}
 	.insignia img {
-		max-height: 108px;
-		max-width: 78%;
+		max-height: min(24vh, 160px);
+		max-width: 86%;
 		width: auto;
 		height: auto;
 		display: block;
 		filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+	}
+	/* Dress insignia are SVGs about 100px across. A max-height only caps, so they
+	   were drawing at their intrinsic size and looking tiny no matter what the
+	   limit said. Setting a height makes them scale up, which costs nothing on
+	   vector art — the raster kinds above keep max-height so they never upscale
+	   into mush. */
+	.insignia:not(.photo):not(.patch) img {
+		height: min(22vh, 150px);
+		width: auto;
+	}
+
+	/* On a phone the padding is eating width the picture needs. Photographs bleed
+	   out to the panel edge — they are the thing being identified, so they earn
+	   the space that a caption would not. Rank devices are small artwork and stay
+	   inside the padding. */
+	@media (max-width: 560px) {
+		.insignia {
+			padding: 0.6rem 0.5rem;
+		}
+		.insignia.photo {
+			padding: 0.4rem;
+		}
+		.insignia.patch {
+			margin-left: -1rem;
+			margin-right: -1rem;
+			border-left: none;
+			border-right: none;
+			border-radius: 0;
+			padding-left: 0.4rem;
+			padding-right: 0.4rem;
+		}
 	}
 	.learn.with-art dd {
 		display: flex;
