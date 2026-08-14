@@ -290,7 +290,11 @@
 		{#if !revealed}
 			<button class="face challenge" type="button" bind:this={faceEl} onclick={reveal}>
 				{#if card.image}
-					<span class="art-plate" class:photo={card.imageKind === 'photo'}>
+					<span
+						class="art-plate"
+						class:photo={card.imageKind === 'photo'}
+						class:patch={card.imageKind === 'patch'}
+					>
 						<img class="card-art" src={card.image} alt={card.imageAlt ?? ''} />
 					</span>
 				{/if}
@@ -498,6 +502,10 @@
 		z-index: 60;
 		background: var(--ink);
 		display: grid;
+		/* minmax(0, 1fr), not the implicit auto track. An auto track sizes to its
+		   widest content, so a long prompt stretched the card past the screen and
+		   pushed everything off to the right instead of wrapping. */
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto 1fr auto;
 		padding: 0.75rem clamp(0.75rem, 4vw, 2.5rem) max(0.75rem, env(safe-area-inset-bottom));
 		gap: 0.5rem;
@@ -575,6 +583,7 @@
 		line-height: 1.15;
 		text-wrap: balance;
 		color: var(--text);
+		max-width: 100%;
 	}
 	.text.xl {
 		font-size: clamp(2.4rem, 11vw, 5rem);
@@ -624,6 +633,17 @@
 		background: none;
 		border: none;
 	}
+	/* Unit patches and equipment photographs want the light plate, the same as in
+	   the drill. Without this they fell through to the slate one, so the same
+	   picture had two different backgrounds depending on where you met it. */
+	.art-plate.patch {
+		padding: 0.5rem;
+		background: radial-gradient(circle at 50% 45%, #eef1f4 0%, #ccd4db 100%);
+		/* Constrained by the container, not by vw: sizing the image in viewport
+		   units and then adding this padding pushed the plate wider than the
+		   screen and put a scrollbar under the card. */
+		max-width: 100%;
+	}
 	.card-art {
 		max-height: min(34vh, 300px);
 		max-width: min(80vw, 320px);
@@ -633,6 +653,19 @@
 	}
 	.art-plate.photo .card-art {
 		max-height: min(38vh, 330px);
+	}
+	/* Same as the drill: the dress insignia are ~100px SVGs, so they need a height
+	   to grow into rather than a cap they never reach. */
+	.art-plate:not(.photo):not(.patch) .card-art {
+		height: min(30vh, 250px);
+		width: auto;
+		max-height: none;
+	}
+	/* A card has the whole screen to itself, so a photograph should use it —
+	   these are the pictures you are being asked to identify. */
+	.art-plate.patch .card-art {
+		max-height: min(44vh, 380px);
+		max-width: 100%;
 	}
 	.hint {
 		font-size: 12px;
